@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ADMIN AUTHENTICATION
+// ==========================================
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+// ==========================================
+// WEBSITE CONTENT
+// ==========================================
+
+model SiteContent {
+  id            String   @id @default(uuid()) @db.Uuid
+  sectionKey    String   @unique @map("section_key")
+  title         String
+  subtitle      String?
+  description   String?  @db.Text
+  imageUrl      String?  @map("image_url")
+  imagePublicId String?  @map("image_public_id")
+  altText       String?  @map("alt_text")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("site_content")
+}
+
+// ==========================================
+// HOMEPAGE BANNERS
+// ==========================================
+
+model Banner {
+  id            String   @id @default(uuid()) @db.Uuid
+  title         String
+  description   String?  @db.Text
+  imageUrl      String   @map("image_url")
+  imagePublicId String   @map("image_public_id")
+  altText       String   @map("alt_text")
+  sortOrder     Int      @default(0) @map("sort_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("banners")
+}
+
+// ==========================================
+// CONSTRUCTION SERVICES
+// ==========================================
+
+model Service {
+  id            String   @id @default(uuid()) @db.Uuid
+  title         String
+  slug          String   @unique
+  description   String   @db.Text
+  imageUrl      String?  @map("image_url")
+  imagePublicId String?  @map("image_public_id")
+  altText       String?  @map("alt_text")
+  sortOrder     Int      @default(0) @map("sort_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  enquiries Enquiry[]
+
+  @@index([isActive, sortOrder])
+  @@map("services")
+}
+
+// ==========================================
+// PROJECT PORTFOLIO
+// ==========================================
+
+model Project {
+  id                 String   @id @default(uuid()) @db.Uuid
+  title              String
+  slug               String   @unique
+  description        String   @db.Text
+  location           String?
+  coverImageUrl      String?  @map("cover_image_url")
+  coverImagePublicId String?  @map("cover_image_public_id")
+  sortOrder          Int      @default(0) @map("sort_order")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  images ProjectImage[]
+
+  @@index([isActive, sortOrder])
+  @@map("projects")
+}
+
+model ProjectImage {
+  id            String  @id @default(uuid()) @db.Uuid
+  projectId     String  @map("project_id") @db.Uuid
+  imageUrl      String  @map("image_url")
+  imagePublicId String  @map("image_public_id")
+  altText       String? @map("alt_text")
+  sortOrder     Int     @default(0) @map("sort_order")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
+  @@map("project_images")
+}
+
+// ==========================================
+// CUSTOMER REVIEWS
+// ==========================================
+
+model Review {
+  id           String   @id @default(uuid()) @db.Uuid
+  customerName String   @map("customer_name")
+  comment      String   @db.Text
+  rating       Int
+  sortOrder    Int      @default(0) @map("sort_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("reviews")
+}
+
+// ==========================================
+// BLOG MANAGEMENT
+// ==========================================
+
+model Blog {
+  id            String    @id @default(uuid()) @db.Uuid
+  title         String
+  slug          String    @unique
+  excerpt       String    @db.Text
+  content       String    @db.Text
+  imageUrl      String?   @map("image_url")
+  imagePublicId String?   @map("image_public_id")
+  altText       String?   @map("alt_text")
+  isPublished   Boolean   @default(false) @map("is_published")
+  publishedAt   DateTime? @map("published_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([isPublished, publishedAt])
+  @@map("blogs")
+}
+
+// ==========================================
+// CUSTOMER ENQUIRIES
+// ==========================================
+
+model Enquiry {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  phone       String
+  email       String?
+  serviceId   String?  @map("service_id") @db.Uuid
+  serviceName String?  @map("service_name")
+  location    String?
+  message     String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([serviceId])
+  @@index([createdAt])
+  @@map("enquiries")
+}
+
+// ==========================================
+// GLOBAL WEBSITE SETTINGS
+// ==========================================
+
+model SiteSettings {
+  id             Int      @id @default(1)
+  businessName   String   @map("business_name")
+  phone          String
+  whatsappNumber String   @map("whatsapp_number")
+  email          String
+  address        String   @db.Text
+  logoUrl        String?  @map("logo_url")
+  logoPublicId   String?  @map("logo_public_id")
+  socialLinks    Json?    @map("social_links")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
