@@ -32,6 +32,7 @@ async function main() {
 
   const raceEmail = `race-${randomUUID()}@example.com`;
   const staleResetEmail = `stale-reset-${randomUUID()}@example.com`;
+  const crossWindowEmail = `cross-window-${randomUUID()}@example.com`;
   const ip = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
   const badEmail = `bad-${randomUUID()}@example.com`;
   const expEmail = `expiry-${randomUUID()}@example.com`;
@@ -40,6 +41,7 @@ async function main() {
   const keys = [
     keyFor("email", raceEmail),
     keyFor("email", staleResetEmail),
+    keyFor("email", crossWindowEmail),
     keyFor("ip", ip),
     keyFor("email", badEmail),
     keyFor("email", expEmail),
@@ -48,13 +50,17 @@ async function main() {
   ];
 
   try {
-    // Race: reset and concurrent failed attempt must not leave stale pre-reset count.
+    // Race: conditional reset and concurrent failed attempt must preserve attempt accounting.
     await consumeLoginAttempt("email", raceEmail);
-    await consumeLoginAttempt("email", raceEmail);
+    const secondRaceAttempt = await consumeLoginAttempt("email", raceEmail);
     await consumeLoginAttempt("ip", ip);
 
     const [resetResult, attemptResult] = await Promise.allSettled([
-      resetEmailLoginAttempts(raceEmail),
+      resetEmailLoginAttempts(
+        raceEmail,
+        secondRaceAttempt.attempts,
+        secondRaceAttempt.windowStart
+      ),
       consumeLoginAttempt("email", raceEmail),
     ]);
 
@@ -65,18 +71,56 @@ async function main() {
     assert.equal(probe.allowed, true);
     const raceRecord = await prisma.loginRateLimit.findUnique({ where: { key: keyFor("email", raceEmail) } });
     assert.ok(raceRecord);
-    assert.ok(raceRecord.failedAttempts <= 2);
+    assert.ok(raceRecord.failedAttempts <= 4);
 
     // Stale reset must NOT erase a newer failed attempt that happened after the successful attempt consumed its slot.
     const successAttempt = await consumeLoginAttempt("email", staleResetEmail); // attempt #1 (simulated successful login)
     assert.equal(successAttempt.allowed, true);
     const newerFailure = await consumeLoginAttempt("email", staleResetEmail); // attempt #2 happened before reset executes
     assert.equal(newerFailure.allowed, true);
-    await resetEmailLoginAttempts(staleResetEmail, successAttempt.attempts);
+    await resetEmailLoginAttempts(
+      staleResetEmail,
+      successAttempt.attempts,
+      successAttempt.windowStart
+    );
     const staleRecord = await prisma.loginRateLimit.findUnique({ where: { key: keyFor("email", staleResetEmail) } });
     assert.ok(staleRecord);
     assert.equal(staleRecord.failedAttempts, 2);
     console.log("PASS: stale reset does not erase newer concurrent failure");
+
+    // Cross-window: a stale successful reset must not clear failures recorded after window renewal.
+    const firstWindow = await consumeLoginAttempt("email", crossWindowEmail);
+    assert.equal(firstWindow.allowed, true);
+    await prisma.loginRateLimit.update({
+      where: { key: keyFor("email", crossWindowEmail) },
+      data: {
+        windowStart: new Date(Date.now() - 16 * 60 * 1000),
+      },
+    });
+    const renewedWindow = await consumeLoginAttempt("email", crossWindowEmail);
+    assert.equal(renewedWindow.allowed, true);
+    assert.ok(renewedWindow.windowStart.getTime() > firstWindow.windowStart.getTime());
+    await resetEmailLoginAttempts(
+      crossWindowEmail,
+      firstWindow.attempts,
+      firstWindow.windowStart
+    );
+    const crossWindowRecord = await prisma.loginRateLimit.findUnique({
+      where: { key: keyFor("email", crossWindowEmail) },
+    });
+    assert.ok(crossWindowRecord);
+    assert.equal(crossWindowRecord.failedAttempts, 1);
+    await resetEmailLoginAttempts(
+      crossWindowEmail,
+      renewedWindow.attempts,
+      renewedWindow.windowStart
+    );
+    const clearedRecord = await prisma.loginRateLimit.findUnique({
+      where: { key: keyFor("email", crossWindowEmail) },
+    });
+    assert.ok(clearedRecord);
+    assert.equal(clearedRecord.failedAttempts, 0);
+    console.log("PASS: cross-window stale reset does not erase renewed window failures");
 
     // Client/IP counter independent.
     const ipSecond = await consumeLoginAttempt("ip", ip);

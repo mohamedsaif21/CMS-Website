@@ -140,7 +140,11 @@ export const authOptions: NextAuthOptions = {
           // Reset only the email counter on successful authentication.
           // Conditional reset avoids erasing concurrent failures recorded after this attempt.
           // Client/IP throttling is intentionally preserved.
-          await resetEmailLoginAttempts(email, emailLimit.attempts);
+          await resetEmailLoginAttempts(
+            email,
+            emailLimit.attempts,
+            emailLimit.windowStart
+          );
 
           return {
             id: user.id,

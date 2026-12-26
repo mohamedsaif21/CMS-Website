@@ -17,6 +17,7 @@ type RateLimitResult = {
   allowed: boolean;
   retryAfter: number;
   attempts: number;
+  windowStart: Date;
 };
 
 function createTrackingKey(
@@ -54,7 +55,11 @@ export async function consumeLoginAttempt(
   );
 
   const result = await prisma.$queryRaw<
-    { failed_attempts: number; blocked_until: Date | null }[]
+    {
+      failed_attempts: number;
+      blocked_until: Date | null;
+      window_start: Date;
+    }[]
   >`
   INSERT INTO login_rate_limits (
     id,
@@ -109,7 +114,7 @@ export async function consumeLoginAttempt(
   WHERE login_rate_limits.blocked_until IS NULL
      OR login_rate_limits.blocked_until <= ${now}::timestamp(3)
 
-  RETURNING failed_attempts, blocked_until
+  RETURNING failed_attempts, blocked_until, window_start
   `;
 
   const record = result[0];
@@ -117,7 +122,11 @@ export async function consumeLoginAttempt(
   if (!record) {
     const existing = await prisma.loginRateLimit.findUnique({
       where: { key },
-      select: { blockedUntil: true, failedAttempts: true },
+      select: {
+        blockedUntil: true,
+        failedAttempts: true,
+        windowStart: true,
+      },
     });
 
     return {
@@ -130,6 +139,7 @@ export async function consumeLoginAttempt(
         )
       ),
       attempts: existing?.failedAttempts ?? limit + 1,
+      windowStart: existing?.windowStart ?? now,
     };
   }
 
@@ -144,6 +154,7 @@ export async function consumeLoginAttempt(
         )
       ),
       attempts: record.failed_attempts,
+      windowStart: record.window_start,
     };
   }
 
@@ -151,38 +162,26 @@ export async function consumeLoginAttempt(
     allowed: true,
     retryAfter: 0,
     attempts: record.failed_attempts,
+    windowStart: record.window_start,
   };
 }
 
 export async function resetEmailLoginAttempts(
   email: string,
-  consumedAttempts?: number
+  consumedAttempts: number,
+  consumedWindowStart: Date
 ): Promise<void> {
+  if (
+    !Number.isInteger(consumedAttempts) ||
+    consumedAttempts <= 0 ||
+    !(consumedWindowStart instanceof Date) ||
+    Number.isNaN(consumedWindowStart.getTime())
+  ) {
+    throw new Error("Invalid consumed login attempt state");
+  }
+
   const key = createTrackingKey("email", email);
   const now = new Date();
-  const hasConsumedAttempts =
-    typeof consumedAttempts === "number" &&
-    Number.isInteger(consumedAttempts) &&
-    consumedAttempts > 0;
-
-  // Atomic conditional clear: only clear when no newer attempts were recorded after
-  // this successful login consumed its slot. This prevents erasing concurrent failures.
-  if (hasConsumedAttempts) {
-    await prisma.$executeRaw`
-      UPDATE login_rate_limits
-      SET failed_attempts = 0,
-          window_start = ${now}::timestamp(3),
-          blocked_until = NULL,
-          updated_at = ${now}::timestamp(3)
-      WHERE key = ${key}
-        AND failed_attempts <= ${consumedAttempts}
-        AND (
-          blocked_until IS NULL
-          OR blocked_until <= ${now}::timestamp(3)
-        )
-    `;
-    return;
-  }
 
   await prisma.$executeRaw`
     UPDATE login_rate_limits
@@ -191,6 +190,8 @@ export async function resetEmailLoginAttempts(
         blocked_until = NULL,
         updated_at = ${now}::timestamp(3)
     WHERE key = ${key}
+      AND failed_attempts <= ${consumedAttempts}
+      AND window_start = ${consumedWindowStart}::timestamp(3)
       AND (
         blocked_until IS NULL
         OR blocked_until <= ${now}::timestamp(3)
