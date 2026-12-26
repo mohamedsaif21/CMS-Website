@@ -5,23 +5,20 @@ info:
 
 http:
   method: POST
-  url: "{{baseUrl}}/api/auth/callback/credentials?email={{adminEmail}}&password=InvalidPassword123!&csrfToken={{csrfToken}}&callbackUrl={{baseUrl}}/admin&json=true"
-  params:
-    - name: email
-      value: "{{adminEmail}}"
-      type: query
-    - name: password
-      value: InvalidPassword123!
-      type: query
-    - name: csrfToken
-      value: "{{csrfToken}}"
-      type: query
-    - name: callbackUrl
-      value: "{{baseUrl}}/admin"
-      type: query
-    - name: json
-      value: "true"
-      type: query
+  url: "{{baseUrl}}/api/auth/callback/credentials"
+  body:
+    type: form-urlencoded
+    data:
+      - name: email
+        value: "{{adminEmail}}"
+      - name: password
+        value: "InvalidPassword123!"
+      - name: csrfToken
+        value: "{{csrfToken}}"
+      - name: callbackUrl
+        value: "{{baseUrl}}/admin"
+      - name: json
+        value: "true"
   auth: inherit
 
 runtime:

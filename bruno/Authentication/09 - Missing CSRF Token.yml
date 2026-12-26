@@ -11,20 +11,24 @@ http:
     data:
       - name: email
         value: "{{adminEmail}}"
-        description: "-"
       - name: password
         value: "{{adminPassword}}"
-        description: "-"
-      - name: csrfToken
-        value: "{{csrfToken}}"
-        description: "-"
       - name: callbackUrl
         value: "{{baseUrl}}/admin"
-        description: "-"
       - name: json
         value: "true"
-        description: "-"
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Missing CSRF token is rejected", function () {
+          const body = res.getBody();
+          const bodyText = typeof body === "string" ? body : JSON.stringify(body);
+          expect(bodyText).to.match(/csrf|missing|error/i);
+          expect(bodyText).not.to.include("\"user\"");
+        });
 
 settings:
   encodeUrl: true
