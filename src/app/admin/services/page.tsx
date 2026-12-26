@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Briefcase, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { cn } from "cn";
 
+import { ServicesManager } from "@/components/admin/services-manager";
 import { buttonVariants } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/authorization";
 
@@ -22,7 +23,17 @@ function ServicesPageSkeleton() {
         </div>
         <div className="h-10 w-36 rounded-lg bg-neutral-200/70" />
       </div>
-      <div className="h-72 rounded-xl border border-neutral-200/80 bg-white" />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:gap-5">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div
+            key={index}
+            className="h-[108px] rounded-xl border border-neutral-200/80 bg-white"
+          />
+        ))}
+      </div>
+
+      <div className="h-96 rounded-xl border border-neutral-200/80 bg-white" />
     </div>
   );
 }
@@ -64,30 +75,7 @@ async function ServicesContent() {
         </Link>
       </section>
 
-      <section
-        aria-labelledby="services-placeholder-heading"
-        className="rounded-xl border border-neutral-200/90 bg-white"
-      >
-        <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
-          <div
-            className="mb-4 flex size-12 items-center justify-center rounded-xl border border-neutral-200/80 bg-neutral-50 text-neutral-500"
-            aria-hidden="true"
-          >
-            <Briefcase className="size-5" />
-          </div>
-          <h2
-            id="services-placeholder-heading"
-            className="text-sm font-semibold tracking-[-0.01em] text-neutral-950"
-          >
-            Service directory coming soon
-          </h2>
-          <p className="mt-1.5 max-w-md text-xs leading-5 text-neutral-500">
-            Created construction services, publication status, and management
-            controls will appear in this workspace once service APIs are
-            connected.
-          </p>
-        </div>
-      </section>
+      <ServicesManager />
     </div>
   );
 }
