@@ -1,6 +1,8 @@
 import heroKitchen from "../assets/hero-kitchen.jpg";
 import heroResidence from "../assets/hero-residence.jpg";
+import projectCourtyard from "../assets/project-courtyard.jpg";
 import projectHarbor from "../assets/project-harbor.jpg";
+import projectRidge from "../assets/project-ridge.jpg";
 import serviceKitchenBath from "../assets/service-kitchen-bath.jpg";
 import serviceNewBuild from "../assets/service-new-build.jpg";
 import serviceRenovation from "../assets/service-renovation.jpg";
@@ -400,6 +402,35 @@ export const mockWebsiteContent: WebsiteContent = {
         src: projectHarbor,
         alt: "Airy full house renovation with pale oak floors and green garden view",
       },
+    },
+  ],
+
+  // CMS-ready promotional banners (Poster 2 is demonstration content — no invented discounts/prices)
+  promoBanners: [
+    {
+      id: "promo-home-renovation",
+      heading: "Planning a Home Renovation?",
+      description:
+        "Let's transform your home with thoughtful design and quality workmanship.",
+      ctaLabel: "Explore Our Services",
+      ctaHref: "/#services",
+      image: {
+        src: projectCourtyard,
+        alt: "Modern courtyard home renovation with warm wood cladding and large glass windows",
+      },
+    },
+    {
+      id: "promo-new-year",
+      heading: "Start the New Year with a Better Home!",
+      description:
+        "Give your home a fresh new look with our renovation services.",
+      ctaLabel: "Book Your Consultation",
+      ctaHref: "/booking",
+      image: {
+        src: projectRidge,
+        alt: "Contemporary stone and timber renovated residence surrounded by greenery",
+      },
+      isDemoContent: true,
     },
   ],
 

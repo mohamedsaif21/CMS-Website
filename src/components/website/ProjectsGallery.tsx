@@ -53,33 +53,33 @@ export function ProjectsGallery({ images }: ProjectsGalleryProps) {
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="bg-[#fbfaf6] px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="bg-[#fbfaf6] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
           <h2
             id="projects-heading"
-            className="kavis-font-serif text-[clamp(1.875rem,2.7vw,2.25rem)] font-medium leading-[1.2] text-[#1e1d1a]"
+            className="kavis-font-serif text-[1.5rem] font-medium leading-[1.2] text-[#1e1d1a] sm:text-[clamp(1.875rem,2.7vw,2.25rem)]"
           >
             Projects
           </h2>
         </FadeIn>
 
-        {/* Responsive landscape image-only gallery */}
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        {/* Responsive landscape image-only gallery: compact 2-col on mobile & tablet, 3-col on desktop */}
+        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-5 lg:grid-cols-3">
           {images.map((image, index) => (
             <FadeIn key={`${image.alt}-${index}`} delayMs={(index % 3) * 50}>
               <button
                 type="button"
                 onClick={(e) => openPhoto(image, e.currentTarget)}
                 aria-label={`View larger image: ${image.alt}`}
-                className="relative block aspect-[16/10] w-full overflow-hidden rounded-[20px] bg-[#eae3d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8e6d51]"
+                className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-[#eae3d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8e6d51] sm:aspect-[16/10] sm:rounded-[20px]"
               >
                 <Image
                   src={image.src}
                   alt={image.alt}
                   fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  sizes="(max-width: 1024px) 50vw, 33vw"
                   className="object-cover"
                 />
               </button>
