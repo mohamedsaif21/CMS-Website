@@ -1,0 +1,128 @@
+/* Scoped styles exclusively for src/app/(website)/ routes. */
+
+.kavis-website {
+  --kavis-bg: #fbfaf6;
+  --kavis-bg-muted: #f5f1ea;
+  --kavis-surface: #ffffff;
+  --kavis-surface-warm: #fbfaf6;
+  --kavis-border: #e5dfd4;
+  --kavis-border-strong: #cfc7ba;
+  --kavis-ink: #1e1d1a;
+  --kavis-ink-secondary: #585249;
+  --kavis-ink-muted: #686157;
+  --kavis-accent: #1e1d1a;
+  --kavis-accent-hover: #8e6d51;
+  --kavis-bronze: #8e6d51;
+  --kavis-footer-bg: #1c1b19;
+  --kavis-footer-ink: #f1ede5;
+  --kavis-footer-muted: #c2bbb0;
+  --kavis-footer-border: #33312d;
+
+  background-color: var(--kavis-bg);
+  color: var(--kavis-ink);
+  font-family: var(--font-kavis-sans), system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  overflow-x: clip;
+  min-height: 100%;
+  width: 100%;
+}
+
+.kavis-website h1,
+.kavis-website h2,
+.kavis-website h3,
+.kavis-font-serif {
+  font-family: var(--font-kavis-serif), Georgia, Cambria, "Times New Roman", serif;
+}
+
+/* Smooth in-page anchor scrolling only when motion is allowed */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.kavis-website) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Offset anchor targets beneath the sticky header */
+.kavis-website section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Accessible focus outlines */
+.kavis-website :focus-visible {
+  outline: 2px solid var(--kavis-bronze);
+  outline-offset: 2px;
+}
+
+.kavis-website footer :focus-visible {
+  outline: 2px solid #d7cbb8;
+  outline-offset: 2px;
+}
+
+/* Subtle scroll-triggered opacity fade-in only */
+.kavis-fade {
+  opacity: 0;
+  transition: opacity 650ms ease-out;
+}
+
+.kavis-fade--visible {
+  opacity: 1;
+}
+
+/* Strictly honor reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .kavis-fade {
+    opacity: 1 !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .kavis-website *,
+  .kavis-website *::before,
+  .kavis-website *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Consistent label typography (12–14px) */
+.kavis-eyebrow {
+  font-family: var(--font-kavis-sans), system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kavis-bronze);
+}
+
+/* Underlined clean editorial form inputs */
+.kavis-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--kavis-border-strong);
+  background-color: transparent;
+  padding: 0.7rem 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--kavis-ink);
+  transition: border-color 180ms ease;
+  border-radius: 0;
+}
+
+.kavis-input::placeholder {
+  color: #847d72;
+}
+
+.kavis-input:hover {
+  border-bottom-color: var(--kavis-ink-secondary);
+}
+
+.kavis-input:focus {
+  outline: none;
+  border-bottom-color: var(--kavis-accent);
+  box-shadow: 0 1px 0 0 var(--kavis-accent);
+}
+
+.kavis-input[aria-invalid="true"] {
+  border-bottom-color: #9e3b2e;
+  box-shadow: 0 1px 0 0 #9e3b2e;
+}
