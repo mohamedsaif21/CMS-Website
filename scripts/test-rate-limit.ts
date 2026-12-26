@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "../src/lib/db";
 import {
   consumeLoginAttempt,
-  resetEmailLoginAttempts,
+  deleteLoginAttemptRecord,
 } from "../src/lib/rate-limit";
 
 async function main() {
@@ -65,7 +65,7 @@ async function main() {
 
     console.log("PASS: Concurrent rate limiting works.");
   } finally {
-    await resetEmailLoginAttempts(testEmail);
+    await deleteLoginAttemptRecord("email", testEmail);
     console.log("Test record cleaned up.");
   }
 }

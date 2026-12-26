@@ -2,10 +2,7 @@ name: Local
 variables:
   - name: baseUrl
     value: http://localhost:3000
-    description: ""
   - name: adminEmail
-    value: contact@kavisconstruction.com
-    description: ""
+    value: "{{process.env.ADMIN_EMAIL}}"
   - name: adminPassword
-    value: Karthik@Admin007
-    description: ""
+    value: "{{process.env.ADMIN_PASSWORD}}"

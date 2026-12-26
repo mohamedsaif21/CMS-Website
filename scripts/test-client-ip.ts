@@ -4,6 +4,8 @@ import { getLoginClientIdentifier } from "../src/lib/client-ip";
 
 const originalMode = process.env.AUTH_RATE_LIMIT_MODE;
 const originalHeader = process.env.AUTH_TRUSTED_IP_HEADER;
+const originalNodeEnv = process.env.NODE_ENV;
+const env = process.env as Record<string, string | undefined>;
 
 const SHARED = "shared-login-client";
 
@@ -16,6 +18,7 @@ function test(name: string, run: () => void) {
 }
 
 try {
+  env.NODE_ENV = "development";
   process.env.AUTH_RATE_LIMIT_MODE = "shared";
 
   test("Shared mode ignores IP headers", () => {
@@ -48,12 +51,31 @@ try {
     );
   });
 
-  test("Valid IPv6 address", () => {
+  test("Valid IPv6 address canonicalized", () => {
     assert.equal(
       getLoginClientIdentifier({
-        "x-test-client-ip": "2001:db8::1",
+        "x-test-client-ip": "2001:0db8:0000:0000:0000:0000:0000:0001",
       }),
-      "2001:db8::1"
+      "ipv6:2001:0db8:0000:0000:0000:0000:0000:0001"
+    );
+  });
+
+  test("Equivalent IPv6 forms canonicalize equally", () => {
+    const a = getLoginClientIdentifier({
+      "x-test-client-ip": "2001:db8::1",
+    });
+    const b = getLoginClientIdentifier({
+      "x-test-client-ip": "2001:0db8:0:0:0:0:0:1",
+    });
+    assert.equal(a, b);
+  });
+
+  test("IPv4-mapped IPv6 canonicalizes to IPv4", () => {
+    assert.equal(
+      getLoginClientIdentifier({
+        "x-test-client-ip": "::ffff:192.0.2.10",
+      }),
+      "192.0.2.10"
     );
   });
 
@@ -118,6 +140,16 @@ try {
     );
   });
 
+  env.NODE_ENV = "production";
+  process.env.AUTH_RATE_LIMIT_MODE = "shared";
+
+  test("Shared mode rejected in production", () => {
+    assert.throws(
+      () => getLoginClientIdentifier({}),
+      /trusted-proxy is required in production/
+    );
+  });
+
   console.log(`\nPASS: All ${passed} tests completed.`);
 } catch (error) {
   console.error("TEST FAILED:", error);
@@ -133,5 +165,11 @@ try {
     delete process.env.AUTH_TRUSTED_IP_HEADER;
   } else {
     process.env.AUTH_TRUSTED_IP_HEADER = originalHeader;
+  }
+
+  if (originalNodeEnv === undefined) {
+    delete env.NODE_ENV;
+  } else {
+    env.NODE_ENV = originalNodeEnv;
   }
 }
