@@ -4,12 +4,21 @@ import CredentialsProvider from "next-auth/providers/credentials";
 
 import { getLoginClientIdentifier } from "@/lib/client-ip";
 import { prisma } from "@/lib/db";
-import { verifyPassword } from "@/lib/password";
+import {
+  verifyPassword,
+  verifyPasswordAgainstDummy,
+} from "@/lib/password";
 import { loginSchema } from "@/validations/auth";
 import {
   consumeLoginAttempt,
+  getLoginThrottleDelayMs,
   resetEmailLoginAttempts,
 } from "@/lib/rate-limit";
+
+function sleep(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
@@ -49,6 +58,11 @@ export const authOptions: NextAuthOptions = {
               ? "shared"
               : "ip";
 
+          const clientThrottleMs = await getLoginThrottleDelayMs(
+            trackingType,
+            clientIdentifier
+          );
+
           // Apply client-level protection before input validation.
           const clientLimit = await consumeLoginAttempt(
             trackingType,
@@ -56,17 +70,24 @@ export const authOptions: NextAuthOptions = {
           );
 
           if (!clientLimit.allowed) {
+            await sleep(clientThrottleMs);
             console.log("[AUTH] Client rate limit exceeded");
             return null;
           }
 
-          const result = loginSchema.safeParse(credentials);
+          const parsed = loginSchema.safeParse(credentials);
 
-          if (!result.success) {
+          if (!parsed.success) {
+            const rawPassword =
+              typeof credentials?.password === "string"
+                ? credentials.password
+                : "invalid-password";
+            await verifyPasswordAgainstDummy(rawPassword);
+            await sleep(clientThrottleMs);
             return null;
           }
 
-          const { email, password } = result.data;
+          const { email, password } = parsed.data;
 
           // Apply email-level protection.
           const emailLimit = await consumeLoginAttempt(
@@ -75,6 +96,8 @@ export const authOptions: NextAuthOptions = {
           );
 
           if (!emailLimit.allowed) {
+            await verifyPasswordAgainstDummy(password);
+            await sleep(clientThrottleMs);
             console.log("[AUTH] Email rate limit exceeded");
             return null;
           }
@@ -91,6 +114,8 @@ export const authOptions: NextAuthOptions = {
           });
 
           if (!user || !user.isActive) {
+            await verifyPasswordAgainstDummy(password);
+            await sleep(clientThrottleMs);
             return null;
           }
 
@@ -100,9 +125,12 @@ export const authOptions: NextAuthOptions = {
           );
 
           if (!isPasswordValid) {
+            await sleep(clientThrottleMs);
             return null;
           }
 
+          // Reset only the email counter on successful authentication.
+          // Client/IP throttling is intentionally preserved.
           await resetEmailLoginAttempts(email);
 
           return {

@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -90,9 +91,16 @@ export async function consumeLoginAttempt(
       WHEN login_rate_limits.blocked_until <= ${now}::timestamp(3)
         OR login_rate_limits.window_start <= ${windowCutoff}::timestamp(3)
       THEN NULL::timestamp(3)
-      WHEN login_rate_limits.failed_attempts >= ${limit}
+      WHEN (
+        CASE
+          WHEN login_rate_limits.blocked_until <= ${now}::timestamp(3)
+            OR login_rate_limits.window_start <= ${windowCutoff}::timestamp(3)
+          THEN 1
+          ELSE login_rate_limits.failed_attempts + 1
+        END
+      ) > ${limit}
       THEN ${blockedUntil}::timestamp(3)
-      ELSE NULL::timestamp(3)
+      ELSE login_rate_limits.blocked_until
     END,
 
     updated_at = ${now}::timestamp(3)
@@ -146,10 +154,79 @@ export async function resetEmailLoginAttempts(
   email: string
 ): Promise<void> {
   const key = createTrackingKey("email", email);
+  const now = new Date();
 
-  await prisma.loginRateLimit.deleteMany({
+  // Atomic clear (not delete) to avoid delete/upsert races with concurrent attempts.
+  await prisma.$executeRaw`
+    UPDATE login_rate_limits
+    SET failed_attempts = 0,
+        window_start = ${now}::timestamp(3),
+        blocked_until = NULL,
+        updated_at = ${now}::timestamp(3)
+    WHERE key = ${key}
+      AND (
+        blocked_until IS NULL
+        OR blocked_until <= ${now}::timestamp(3)
+      )
+  `;
+}
+
+export async function deleteLoginAttemptRecord(
+  type: RateLimitType,
+  value: string
+): Promise<void> {
+  const key = createTrackingKey(type, value);
+  await prisma.loginRateLimit.deleteMany({ where: { key } });
+}
+
+export async function resetLoginAttempts(
+  type: RateLimitType,
+  value: string
+): Promise<void> {
+  const key = createTrackingKey(type, value);
+  const now = new Date();
+
+  await prisma.$executeRaw`
+    DELETE FROM login_rate_limits
+    WHERE key = ${key}
+      AND (
+        blocked_until IS NULL
+        OR blocked_until <= ${now}::timestamp(3)
+      )
+  `;
+}
+
+export async function getLoginThrottleDelayMs(
+  type: RateLimitType,
+  value: string
+): Promise<number> {
+  const key = createTrackingKey(type, value);
+  const now = new Date();
+  const windowCutoff = new Date(now.getTime() - WINDOW_MS);
+
+  const record = await prisma.loginRateLimit.findUnique({
     where: { key },
+    select: {
+      failedAttempts: true,
+      windowStart: true,
+      blockedUntil: true,
+    },
   });
+
+  if (!record) {
+    return 0;
+  }
+
+  if (record.blockedUntil && record.blockedUntil > now) {
+    return Math.max(1, record.blockedUntil.getTime() - now.getTime());
+  }
+
+  if (record.windowStart <= windowCutoff) {
+    return 0;
+  }
+
+  const steps = Math.max(0, record.failedAttempts - 2);
+  return Math.min(4000, steps * 250);
 }
 
 const RETENTION_MS = 24 * 60 * 60 * 1000;
@@ -180,4 +257,11 @@ export async function cleanupExpiredLoginAttempts(): Promise<number> {
   });
 
   return result.count;
+}
+
+export function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
 }

@@ -2,6 +2,8 @@
 import bcrypt from "bcryptjs";
 
 const SALT_ROUNDS = 12;
+const DUMMY_PASSWORD_HASH =
+  "$2b$12$TH1sIsANotSoSecretDummyHashForTimingOnly1234567890abcdefghi";
 
 export async function hashPassword(
   password: string
@@ -22,4 +24,10 @@ export async function verifyPassword(
   }
 
   return bcrypt.compare(password, passwordHash);
+}
+
+export async function verifyPasswordAgainstDummy(
+  password: string
+): Promise<boolean> {
+  return verifyPassword(password, DUMMY_PASSWORD_HASH);
 }

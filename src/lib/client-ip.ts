@@ -6,6 +6,67 @@ type RequestHeaders = Record<
   string | string[] | undefined
 >;
 
+const SHARED_IDENTIFIER = "shared-login-client";
+
+function normalizeIpAddress(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.includes(",") || /\s/.test(trimmed)) {
+    return null;
+  }
+
+  const version = isIP(trimmed);
+  if (version === 4) {
+    return trimmed;
+  }
+
+  if (version === 6) {
+    const lower = trimmed.toLowerCase().split("%")[0];
+    const [head, tail = ""] = lower.split("::");
+    const headParts = head ? head.split(":").filter(Boolean) : [];
+    const tailParts = tail ? tail.split(":").filter(Boolean) : [];
+
+    const hasIpv4Tail = [...headParts, ...tailParts].some((p) => p.includes("."));
+    const totalSlots = headParts.length + tailParts.length + (hasIpv4Tail ? 1 : 0);
+    const missing = 8 - totalSlots;
+    if (missing < 0) return null;
+
+    const full = tail || lower.includes("::")
+      ? [...headParts, ...Array(Math.max(0, missing)).fill("0"), ...tailParts]
+      : headParts;
+    if (full.length !== (hasIpv4Tail ? 7 : 8)) return null;
+
+    const hextets: string[] = [];
+    for (const part of full) {
+      if (part.includes(".")) {
+        if (part !== full[full.length - 1]) return null;
+        const v4 = normalizeIpAddress(part);
+        if (!v4) return null;
+        const [a, b, c, d] = v4.split(".").map(Number);
+        hextets.push(((a << 8) | b).toString(16).padStart(4, "0"));
+        hextets.push(((c << 8) | d).toString(16).padStart(4, "0"));
+        continue;
+      }
+      if (!/^[0-9a-f]{1,4}$/i.test(part)) return null;
+      hextets.push(part.padStart(4, "0"));
+    }
+
+    if (hextets.length !== 8) return null;
+
+    const isMappedIpv4 =
+      hextets.slice(0, 5).every((h) => h === "0000") &&
+      hextets[5] === "ffff";
+    if (isMappedIpv4) {
+      const hi = parseInt(hextets[6], 16);
+      const lo = parseInt(hextets[7], 16);
+      return `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+    }
+
+    return `ipv6:${hextets.join(":")}`;
+  }
+
+  return null;
+}
+
 export function getLoginClientIdentifier(
   headers: RequestHeaders
 ): string {
@@ -13,7 +74,12 @@ export function getLoginClientIdentifier(
     process.env.AUTH_RATE_LIMIT_MODE ?? "shared";
 
   if (mode === "shared") {
-    return "shared-login-client";
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "AUTH_RATE_LIMIT_MODE=trusted-proxy is required in production"
+      );
+    }
+    return SHARED_IDENTIFIER;
   }
 
   if (mode !== "trusted-proxy") {
@@ -31,14 +97,14 @@ export function getLoginClientIdentifier(
   const headerValue = headers[headerName];
 
   if (typeof headerValue !== "string") {
-    return "shared-login-client";
+    return SHARED_IDENTIFIER;
   }
 
-  const ip = headerValue.trim();
+  const normalized = normalizeIpAddress(headerValue);
 
-  if (isIP(ip) === 0) {
-    return "shared-login-client";
+  if (!normalized) {
+    return SHARED_IDENTIFIER;
   }
 
-  return ip;
+  return normalized;
 }
