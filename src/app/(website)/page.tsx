@@ -8,7 +8,6 @@ import { ServicesSection } from "@/components/website/ServicesSection";
 import { TrustedPartnersStrip } from "@/components/website/TrustedPartnersStrip";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { WebsiteHeader } from "@/components/website/WebsiteHeader";
-import projectCourtyard from "@/components/website/assets/project-courtyard.jpg";
 import projectRidge from "@/components/website/assets/project-ridge.jpg";
 
 export default async function HomePage() {
@@ -43,13 +42,8 @@ export default async function HomePage() {
         {/* 5. Projects – Image gallery only */}
         <ProjectsGallery images={galleryImages} />
 
-        {/* 6. Promotional Architectural Image Banner */}
-        <PromoBanner
-          image={{
-            src: projectCourtyard,
-            alt: "Warm cedar courtyard renovation framing bright glass interiors",
-          }}
-        />
+        {/* 6. Promotional Architectural Banner Slider (2 posters, manual horizontal scroll) */}
+        <PromoBanner banners={content.promoBanners} />
 
         {/* 7. Customer Reviews */}
         <ReviewsSection

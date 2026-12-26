@@ -43,7 +43,23 @@
 
 /* Offset anchor targets beneath the sticky header */
 .kavis-website section[id] {
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 4.25rem;
+}
+
+@media (min-width: 640px) {
+  .kavis-website section[id] {
+    scroll-margin-top: 5.25rem;
+  }
+}
+
+/* Hide native scrollbar inside manual horizontal promo slider only */
+.kavis-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.kavis-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Accessible focus outlines */

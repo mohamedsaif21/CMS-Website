@@ -69,30 +69,30 @@ export function ReviewsSection({
     <section
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="border-t border-[#e8e2d7] bg-[#f5f1ea] px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="border-t border-[#e8e2d7] bg-[#f5f1ea] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-2 sm:gap-3 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <p className="kavis-eyebrow mb-3">{heading.eyebrow}</p>
+              <p className="kavis-eyebrow mb-2 sm:mb-3">{heading.eyebrow}</p>
               <h2
                 id="reviews-heading"
-                className="kavis-font-serif text-[clamp(1.875rem,2.7vw,2.25rem)] font-medium leading-[1.2] text-[#1e1d1a]"
+                className="kavis-font-serif text-[1.5rem] font-medium leading-[1.2] text-[#1e1d1a] sm:text-[clamp(1.875rem,2.7vw,2.25rem)]"
               >
                 {heading.heading}
               </h2>
             </div>
-            <p className="max-w-md text-[0.9375rem] leading-[1.68] text-[#585249]">
+            <p className="max-w-md text-[0.84rem] leading-[1.6] text-[#585249] sm:text-[0.9375rem] sm:leading-[1.68]">
               {heading.description}
             </p>
           </div>
         </FadeIn>
 
         {!hasReviews ? (
-          <FadeIn className="mt-10">
-            <div className="rounded-[20px] border border-[#e3dcd0] bg-[#ffffff] px-6 py-12 text-center shadow-[0_6px_24px_rgba(30,29,26,0.04)] sm:px-10 sm:py-14">
-              <p className="kavis-font-serif text-[1.375rem] font-medium text-[#1e1d1a]">
+          <FadeIn className="mt-6 sm:mt-10">
+            <div className="rounded-[18px] border border-[#e3dcd0] bg-[#ffffff] px-5 py-8 text-center shadow-[0_6px_24px_rgba(30,29,26,0.04)] sm:rounded-[20px] sm:px-10 sm:py-14">
+              <p className="kavis-font-serif text-[1.15rem] font-medium text-[#1e1d1a] sm:text-[1.375rem]">
                 {note}
               </p>
             </div>
