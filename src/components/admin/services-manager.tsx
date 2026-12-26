@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Dialog } from "@base-ui/react/dialog";
 import {
   AlertCircle,
+  AlertTriangle,
   Ban,
   Briefcase,
   CheckCircle2,
@@ -304,16 +306,29 @@ function ServiceThumbnail({
 
 interface ServiceRowActionsProps {
   service: AdminService;
+  isBusy: boolean;
+  onToggleActive: (service: AdminService) => void;
+  onRequestDelete: (service: AdminService) => void;
 }
 
-function ServiceRowActions({ service }: ServiceRowActionsProps) {
+function ServiceRowActions({
+  service,
+  isBusy,
+  onToggleActive,
+  onRequestDelete,
+}: ServiceRowActionsProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        disabled={isBusy}
         aria-label={`Actions for ${service.title}`}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-neutral-500 transition-colors duration-150 outline-none hover:border-neutral-200 hover:bg-neutral-100 hover:text-neutral-950 focus-visible:border-neutral-300 focus-visible:ring-2 focus-visible:ring-neutral-900/15 data-popup-open:border-neutral-200 data-popup-open:bg-neutral-100 data-popup-open:text-neutral-950"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-neutral-500 transition-colors duration-150 outline-none hover:border-neutral-200 hover:bg-neutral-100 hover:text-neutral-950 focus-visible:border-neutral-300 focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:pointer-events-none disabled:opacity-60 data-popup-open:border-neutral-200 data-popup-open:bg-neutral-100 data-popup-open:text-neutral-950"
       >
-        <MoreHorizontal className="size-4" aria-hidden="true" />
+        {isBusy ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <MoreHorizontal className="size-4" aria-hidden="true" />
+        )}
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" sideOffset={6} className="min-w-52">
@@ -327,35 +342,27 @@ function ServiceRowActions({ service }: ServiceRowActionsProps) {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          disabled
-          aria-disabled="true"
-          className="justify-between gap-2 text-neutral-500"
+          disabled={isBusy}
+          onClick={() => onToggleActive(service)}
         >
-          <span className="flex items-center gap-2.5">
-            {service.isActive ? (
-              <Ban className="size-4" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="size-4" aria-hidden="true" />
-            )}
-            <span>{service.isActive ? "Deactivate" : "Activate"}</span>
-          </span>
-          <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[0.625rem] font-medium tracking-[0.04em] text-neutral-500 uppercase">
-            Soon
-          </span>
+          {service.isActive ? (
+            <Ban className="size-4 text-neutral-600" aria-hidden="true" />
+          ) : (
+            <CheckCircle2
+              className="size-4 text-emerald-700"
+              aria-hidden="true"
+            />
+          )}
+          <span>{service.isActive ? "Deactivate" : "Activate"}</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          disabled
-          aria-disabled="true"
-          className="justify-between gap-2 text-neutral-500"
+          variant="destructive"
+          disabled={isBusy}
+          onClick={() => onRequestDelete(service)}
         >
-          <span className="flex items-center gap-2.5">
-            <Trash2 className="size-4" aria-hidden="true" />
-            <span>Delete</span>
-          </span>
-          <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[0.625rem] font-medium tracking-[0.04em] text-neutral-500 uppercase">
-            Soon
-          </span>
+          <Trash2 className="size-4" aria-hidden="true" />
+          <span>Delete</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -499,11 +506,23 @@ export function ServicesManager() {
     () => new Set()
   );
 
+  const [mutatingServiceId, setMutatingServiceId] = useState<string | null>(
+    null
+  );
+  const [deleteTarget, setDeleteTarget] = useState<AdminService | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
   const listAbortRef = useRef<AbortController | null>(null);
   const listRequestIdRef = useRef(0);
   const countsAbortRef = useRef<AbortController | null>(null);
   const countsRequestIdRef = useRef(0);
   const redirectingRef = useRef(false);
+  const mutatingIdsRef = useRef<Set<string>>(new Set());
 
   const selectedSort =
     SORT_OPTIONS.find((option) => option.value === sortKey) ?? SORT_OPTIONS[0];
@@ -805,6 +824,255 @@ export function ServicesManager() {
     setReloadTick((prev) => prev + 1);
   };
 
+  const triggerRefreshAfterMutation = useCallback(
+    (snapToPreviousPage = false) => {
+      if (snapToPreviousPage) {
+        setPage((prev) => Math.max(1, prev - 1));
+      }
+      setIsLoadingList(true);
+      setIsLoadingCounts(true);
+      setListError(null);
+      setCountsError(null);
+      setReloadTick((prev) => prev + 1);
+    },
+    []
+  );
+
+  const handleToggleActive = async (service: AdminService) => {
+    if (mutatingIdsRef.current.has(service.id)) {
+      return;
+    }
+
+    const nextIsActive = !service.isActive;
+    mutatingIdsRef.current.add(service.id);
+    setMutatingServiceId(service.id);
+    setFeedback(null);
+
+    try {
+      const response = await fetch(
+        `/api/admin/services/${encodeURIComponent(service.id)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          cache: "no-store",
+          credentials: "same-origin",
+          body: JSON.stringify({ isActive: nextIsActive }),
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        handleSessionExpired(
+          response.status === 401
+            ? "Your administrator session has expired."
+            : "Your administrator account no longer has access."
+        );
+        return;
+      }
+
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        setFeedback({
+          type: "error",
+          message: "Received an invalid response while updating service status.",
+        });
+        return;
+      }
+
+      if (!response.ok) {
+        const errPayload = (payload ?? {}) as Partial<ServiceErrorResponse>;
+
+        if (response.status === 404 || errPayload.code === "SERVICE_NOT_FOUND") {
+          setFeedback({
+            type: "error",
+            message: `“${service.title}” could not be found. It may have already been deleted.`,
+          });
+          triggerRefreshAfterMutation(services.length === 1 && page > 1);
+          return;
+        }
+
+        if (response.status === 409) {
+          setFeedback({
+            type: "error",
+            message:
+              errPayload.message ||
+              `Could not update “${service.title}” due to a conflict.`,
+          });
+          return;
+        }
+
+        setFeedback({
+          type: "error",
+          message:
+            errPayload.message ||
+            `Unable to update “${service.title}”. Please try again.`,
+        });
+        return;
+      }
+
+      setFeedback({
+        type: "success",
+        message: nextIsActive
+          ? `“${service.title}” is now active and visible on the website.`
+          : `“${service.title}” has been deactivated and hidden from the website.`,
+      });
+
+      const willEmptyFilteredPage =
+        services.length === 1 &&
+        page > 1 &&
+        status !== "all" &&
+        ((status === "true" && !nextIsActive) ||
+          (status === "false" && nextIsActive));
+
+      triggerRefreshAfterMutation(willEmptyFilteredPage);
+    } catch {
+      setFeedback({
+        type: "error",
+        message:
+          "Unable to reach the server right now. Please check your connection and try again.",
+      });
+    } finally {
+      mutatingIdsRef.current.delete(service.id);
+      setMutatingServiceId((current) =>
+        current === service.id ? null : current
+      );
+    }
+  };
+
+  const handleRequestDelete = (service: AdminService) => {
+    setDeleteError(null);
+    setDeleteTarget(service);
+  };
+
+  const handleDeleteDialogOpenChange = (open: boolean) => {
+    if (!open && !isDeleting) {
+      setDeleteTarget(null);
+      setDeleteError(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) {
+      return;
+    }
+
+    const target = deleteTarget;
+    if (mutatingIdsRef.current.has(target.id)) {
+      return;
+    }
+
+    mutatingIdsRef.current.add(target.id);
+    setMutatingServiceId(target.id);
+    setIsDeleting(true);
+    setDeleteError(null);
+    setFeedback(null);
+
+    try {
+      const response = await fetch(
+        `/api/admin/services/${encodeURIComponent(target.id)}`,
+        {
+          method: "DELETE",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          credentials: "same-origin",
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        setDeleteTarget(null);
+        handleSessionExpired(
+          response.status === 401
+            ? "Your administrator session has expired."
+            : "Your administrator account no longer has access."
+        );
+        return;
+      }
+
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        setDeleteError(
+          "Received an invalid response from the server. Please try again."
+        );
+        return;
+      }
+
+      if (!response.ok) {
+        const errPayload = (payload ?? {}) as Partial<ServiceErrorResponse>;
+
+        if (
+          response.status === 409 &&
+          errPayload.code === "SERVICE_HAS_ENQUIRIES"
+        ) {
+          setDeleteError(
+            "This service cannot be permanently deleted because it has linked enquiries. Deactivate it instead to hide it from the website."
+          );
+          return;
+        }
+
+        if (response.status === 409) {
+          setDeleteError(
+            errPayload.message ||
+              "This service could not be deleted due to a conflict."
+          );
+          return;
+        }
+
+        if (response.status === 404 || errPayload.code === "SERVICE_NOT_FOUND") {
+          setDeleteTarget(null);
+          setDeleteError(null);
+          setFeedback({
+            type: "error",
+            message: `“${target.title}” was already deleted or could not be found.`,
+          });
+          triggerRefreshAfterMutation(services.length === 1 && page > 1);
+          return;
+        }
+
+        setDeleteError(
+          errPayload.message ||
+            "Unable to delete this service. Please try again."
+        );
+        return;
+      }
+
+      const deletedLastItemOnPage = services.length === 1 && page > 1;
+      setDeleteTarget(null);
+      setDeleteError(null);
+      setFeedback({
+        type: "success",
+        message: `“${target.title}” has been permanently deleted.`,
+      });
+      triggerRefreshAfterMutation(deletedLastItemOnPage);
+    } catch {
+      setDeleteError(
+        "Unable to reach the server right now. Please check your connection and try again."
+      );
+    } finally {
+      mutatingIdsRef.current.delete(target.id);
+      setMutatingServiceId((current) =>
+        current === target.id ? null : current
+      );
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeactivateFromDialog = async () => {
+    if (!deleteTarget || !deleteTarget.isActive) {
+      return;
+    }
+
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    setDeleteError(null);
+    await handleToggleActive(target);
+  };
+
   const rangeStart =
     pagination && pagination.total > 0
       ? (pagination.page - 1) * pagination.pageSize + 1
@@ -849,6 +1117,48 @@ export function ServicesManager() {
 
   return (
     <div className="space-y-6">
+      {/* Action Feedback Banner */}
+      {feedback ? (
+        <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          aria-live={feedback.type === "error" ? "assertive" : "polite"}
+          className={cn(
+            "flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm",
+            feedback.type === "success"
+              ? "border-emerald-200 bg-emerald-50/85 text-emerald-900"
+              : "border-red-200 bg-red-50/85 text-red-900"
+          )}
+        >
+          <div className="flex items-start gap-2.5">
+            {feedback.type === "success" ? (
+              <CheckCircle2
+                className="mt-0.5 size-4 shrink-0 text-emerald-700"
+                aria-hidden="true"
+              />
+            ) : (
+              <AlertCircle
+                className="mt-0.5 size-4 shrink-0 text-red-700"
+                aria-hidden="true"
+              />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label="Dismiss notification"
+            className={cn(
+              "flex size-6 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              feedback.type === "success"
+                ? "text-emerald-700 hover:bg-emerald-100 focus-visible:ring-emerald-600/30"
+                : "text-red-700 hover:bg-red-100 focus-visible:ring-red-600/30"
+            )}
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
       {/* Unfiltered Accurate Summary Counts */}
       <section aria-labelledby="services-summary-heading" className="space-y-2">
         <h2 id="services-summary-heading" className="sr-only">
@@ -1235,7 +1545,14 @@ export function ServicesManager() {
                       </TableCell>
 
                       <TableCell className="text-right">
-                        <ServiceRowActions service={service} />
+                        <ServiceRowActions
+                          service={service}
+                          isBusy={mutatingServiceId === service.id}
+                          onToggleActive={(item) => {
+                            void handleToggleActive(item);
+                          }}
+                          onRequestDelete={handleRequestDelete}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1271,7 +1588,14 @@ export function ServicesManager() {
                       </div>
                     </div>
 
-                    <ServiceRowActions service={service} />
+                    <ServiceRowActions
+                      service={service}
+                      isBusy={mutatingServiceId === service.id}
+                      onToggleActive={(item) => {
+                        void handleToggleActive(item);
+                      }}
+                      onRequestDelete={handleRequestDelete}
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -1368,6 +1692,131 @@ export function ServicesManager() {
           </div>
         ) : null}
       </section>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog.Root
+        open={Boolean(deleteTarget)}
+        onOpenChange={handleDeleteDialogOpenChange}
+        disablePointerDismissal={isDeleting}
+      >
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-[2px] transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0" />
+          <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[min(29rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-neutral-200 bg-white p-6 shadow-2xl outline-none transition-[opacity,transform] duration-150 data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95">
+            <div className="flex items-start gap-3.5">
+              <div
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700"
+                aria-hidden="true"
+              >
+                <Trash2 className="size-4" />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Dialog.Title className="text-base font-semibold tracking-[-0.015em] text-neutral-950">
+                  Delete service?
+                </Dialog.Title>
+                <Dialog.Description className="text-sm leading-6 text-neutral-600">
+                  {deleteTarget ? (
+                    <>
+                      You are about to permanently delete{" "}
+                      <span className="font-medium text-neutral-950">
+                        {deleteTarget.title}
+                      </span>
+                      . Services with linked enquiries cannot be permanently
+                      deleted and should be deactivated instead.
+                    </>
+                  ) : null}
+                </Dialog.Description>
+              </div>
+            </div>
+
+            {deleteTarget && deleteTarget.enquiryCount > 0 ? (
+              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3.5 py-3 text-xs leading-5 text-amber-900">
+                <AlertTriangle
+                  className="mt-0.5 size-4 shrink-0 text-amber-700"
+                  aria-hidden="true"
+                />
+                <span>
+                  This service currently has{" "}
+                  <strong className="font-semibold">
+                    {deleteTarget.enquiryCount}{" "}
+                    {deleteTarget.enquiryCount === 1 ? "enquiry" : "enquiries"}
+                  </strong>{" "}
+                  linked to it. Permanent deletion will be rejected to preserve
+                  enquiry history.
+                </span>
+              </div>
+            ) : null}
+
+            {deleteError ? (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="mt-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs leading-5 text-red-800"
+              >
+                <AlertCircle
+                  className="mt-0.5 size-4 shrink-0 text-red-700"
+                  aria-hidden="true"
+                />
+                <span>{deleteError}</span>
+              </div>
+            ) : null}
+
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+              <Dialog.Close
+                disabled={isDeleting}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "h-9 rounded-lg border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+                )}
+              >
+                Cancel
+              </Dialog.Close>
+
+              {deleteTarget &&
+              deleteTarget.isActive &&
+              (deleteTarget.enquiryCount > 0 || deleteError) ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={isDeleting}
+                  onClick={() => {
+                    void handleDeactivateFromDialog();
+                  }}
+                  className="h-9 rounded-lg border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-900 hover:bg-neutral-50"
+                >
+                  <Ban className="size-3.5" aria-hidden="true" />
+                  <span>Deactivate instead</span>
+                </Button>
+              ) : null}
+
+              <Button
+                type="button"
+                size="lg"
+                disabled={isDeleting}
+                onClick={() => {
+                  void handleConfirmDelete();
+                }}
+                className="h-9 rounded-lg bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 focus-visible:border-red-600 focus-visible:ring-3 focus-visible:ring-red-600/20 disabled:opacity-75"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>Deleting…</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    <span>Delete permanently</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
