@@ -10,9 +10,9 @@ http:
     type: form-urlencoded
     data:
       - name: email
-        value: "unknown-admin@example.com"
+        value: "{{adminEmail}}"
       - name: password
-        value: "InvalidPassword123!"
+        value: InvalidPassword123!
       - name: csrfToken
         value: "{{csrfToken}}"
       - name: callbackUrl
@@ -25,7 +25,7 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("Invalid credentials are rejected", function () {
+        test("Unknown email is rejected", function () {
           expect(res.getBody().url).to.include(
             "error=CredentialsSignin"
           );

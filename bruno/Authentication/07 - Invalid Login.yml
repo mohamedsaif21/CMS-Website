@@ -12,7 +12,7 @@ http:
       - name: email
         value: "{{adminEmail}}"
       - name: password
-        value: "InvalidPassword123!"
+        value: InvalidPassword123!
       - name: csrfToken
         value: "{{csrfToken}}"
       - name: callbackUrl
