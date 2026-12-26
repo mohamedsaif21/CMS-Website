@@ -2,6 +2,7 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
+import { getLoginClientIdentifier } from "@/lib/client-ip";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 import { loginSchema } from "@/validations/auth";
@@ -37,23 +38,44 @@ export const authOptions: NextAuthOptions = {
         },
       },
 
-      async authorize(credentials) {
-        const result = loginSchema.safeParse(credentials);
-
-        if (!result.success) {
-          return null;
-        }
-
-        const { email, password } = result.data;
-
+      async authorize(credentials, req) {
         try {
-          // Reserve a login attempt before password verification.
-          const rateLimit = await consumeLoginAttempt(
+          const clientIdentifier = getLoginClientIdentifier(
+            req.headers ?? {}
+          );
+
+          const trackingType =
+            clientIdentifier === "shared-login-client"
+              ? "shared"
+              : "ip";
+
+          // Apply client-level protection before input validation.
+          const clientLimit = await consumeLoginAttempt(
+            trackingType,
+            clientIdentifier
+          );
+
+          if (!clientLimit.allowed) {
+            console.log("[AUTH] Client rate limit exceeded");
+            return null;
+          }
+
+          const result = loginSchema.safeParse(credentials);
+
+          if (!result.success) {
+            return null;
+          }
+
+          const { email, password } = result.data;
+
+          // Apply email-level protection.
+          const emailLimit = await consumeLoginAttempt(
             "email",
             email
           );
 
-          if (!rateLimit.allowed) {
+          if (!emailLimit.allowed) {
+            console.log("[AUTH] Email rate limit exceeded");
             return null;
           }
 
@@ -81,7 +103,6 @@ export const authOptions: NextAuthOptions = {
             return null;
           }
 
-          // Reset the email counter after successful authentication.
           await resetEmailLoginAttempts(email);
 
           return {
@@ -91,8 +112,10 @@ export const authOptions: NextAuthOptions = {
           };
         } catch (error) {
           console.error(
-            "Administrator authentication failed:",
-            error instanceof Error ? error.name : "Unknown error"
+            "[AUTH] Authentication failed:",
+            error instanceof Error
+              ? error.name
+              : "Unknown error"
           );
 
           return null;
