@@ -1,5 +1,9 @@
-# Secrets
+# Secrets / local overrides
 .env*
+*.secret.yml
+*.secret.*.yml
+environments/local.yml
+environments/*.local.yml
 
 # Dependencies
 node_modules
@@ -7,3 +11,5 @@ node_modules
 # OS files
 .DS_Store
 Thumbs.db
+
+!.env.example
