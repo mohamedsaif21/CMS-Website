@@ -44,7 +44,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Services",
         href: "/admin/services",
         icon: Briefcase,
-        available: false,
+        available: true,
       },
       {
         label: "Projects",
