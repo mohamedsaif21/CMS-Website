@@ -1,0 +1,35 @@
+info:
+  name: 01 - Get Providers
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/providers"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: bru.setVar("csrfToken", res.getBody().csrfToken);
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("CSRF token exists", function () {
+          expect(res.getBody()).to.have.property("csrfToken");
+        });
+
+        test("CSRF token is not empty", function () {
+          expect(res.getBody().csrfToken).to.be.a("string");
+          expect(res.getBody().csrfToken.length).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

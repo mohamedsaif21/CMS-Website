@@ -1,0 +1,25 @@
+info:
+  name: "\t05 - Logout"
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/signout"
+  body:
+    type: form-urlencoded
+    data:
+      - name: csrfToken
+        value: "{{csrfToken}}"
+      - name: callbackUrl
+        value: "{{baseUrl}}/admin/login"
+      - name: json
+        value: "true"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

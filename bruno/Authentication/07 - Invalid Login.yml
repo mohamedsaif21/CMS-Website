@@ -1,0 +1,42 @@
+info:
+  name: 07 - Invalid Login
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/callback/credentials?email={{adminEmail}}&password=InvalidPassword123!&csrfToken={{csrfToken}}&callbackUrl={{baseUrl}}/admin&json=true"
+  params:
+    - name: email
+      value: "{{adminEmail}}"
+      type: query
+    - name: password
+      value: InvalidPassword123!
+      type: query
+    - name: csrfToken
+      value: "{{csrfToken}}"
+      type: query
+    - name: callbackUrl
+      value: "{{baseUrl}}/admin"
+      type: query
+    - name: json
+      value: "true"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Invalid credentials are rejected", function () {
+          expect(res.getBody().url).to.include(
+            "error=CredentialsSignin"
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

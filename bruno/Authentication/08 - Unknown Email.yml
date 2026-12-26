@@ -1,0 +1,39 @@
+info:
+  name: 08 - Unknown Email
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/callback/credentials"
+  body:
+    type: form-urlencoded
+    data:
+      - name: email
+        value: "{{adminEmail}}"
+      - name: password
+        value: InvalidPassword123!
+      - name: csrfToken
+        value: "{{csrfToken}}"
+      - name: callbackUrl
+        value: "{{baseUrl}}/admin"
+      - name: json
+        value: "true"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Invalid credentials are rejected", function () {
+          expect(res.getBody().url).to.include(
+            "error=CredentialsSignin"
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
