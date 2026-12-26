@@ -16,6 +16,7 @@ type RateLimitType = keyof typeof LOGIN_RATE_LIMITS;
 type RateLimitResult = {
   allowed: boolean;
   retryAfter: number;
+  attempts: number;
 };
 
 function createTrackingKey(
@@ -116,7 +117,7 @@ export async function consumeLoginAttempt(
   if (!record) {
     const existing = await prisma.loginRateLimit.findUnique({
       where: { key },
-      select: { blockedUntil: true },
+      select: { blockedUntil: true, failedAttempts: true },
     });
 
     return {
@@ -128,6 +129,7 @@ export async function consumeLoginAttempt(
             now.getTime()) - now.getTime()) / 1000
         )
       ),
+      attempts: existing?.failedAttempts ?? limit + 1,
     };
   }
 
@@ -141,22 +143,47 @@ export async function consumeLoginAttempt(
             now.getTime()) / 1000
         )
       ),
+      attempts: record.failed_attempts,
     };
   }
 
   return {
     allowed: true,
     retryAfter: 0,
+    attempts: record.failed_attempts,
   };
 }
 
 export async function resetEmailLoginAttempts(
-  email: string
+  email: string,
+  consumedAttempts?: number
 ): Promise<void> {
   const key = createTrackingKey("email", email);
   const now = new Date();
+  const hasConsumedAttempts =
+    typeof consumedAttempts === "number" &&
+    Number.isInteger(consumedAttempts) &&
+    consumedAttempts > 0;
 
-  // Atomic clear (not delete) to avoid delete/upsert races with concurrent attempts.
+  // Atomic conditional clear: only clear when no newer attempts were recorded after
+  // this successful login consumed its slot. This prevents erasing concurrent failures.
+  if (hasConsumedAttempts) {
+    await prisma.$executeRaw`
+      UPDATE login_rate_limits
+      SET failed_attempts = 0,
+          window_start = ${now}::timestamp(3),
+          blocked_until = NULL,
+          updated_at = ${now}::timestamp(3)
+      WHERE key = ${key}
+        AND failed_attempts <= ${consumedAttempts}
+        AND (
+          blocked_until IS NULL
+          OR blocked_until <= ${now}::timestamp(3)
+        )
+    `;
+    return;
+  }
+
   await prisma.$executeRaw`
     UPDATE login_rate_limits
     SET failed_attempts = 0,

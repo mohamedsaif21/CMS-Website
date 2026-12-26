@@ -11,13 +11,17 @@ import {
 import { loginSchema } from "@/validations/auth";
 import {
   consumeLoginAttempt,
-  getLoginThrottleDelayMs,
   resetEmailLoginAttempts,
 } from "@/lib/rate-limit";
 
 function sleep(ms: number): Promise<void> {
   if (ms <= 0) return Promise.resolve();
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function computeThrottleDelayMs(attempts: number): number {
+  const steps = Math.max(0, attempts - 2);
+  return Math.min(4000, steps * 250);
 }
 
 export const authOptions: NextAuthOptions = {
@@ -58,11 +62,6 @@ export const authOptions: NextAuthOptions = {
               ? "shared"
               : "ip";
 
-          const clientThrottleMs = await getLoginThrottleDelayMs(
-            trackingType,
-            clientIdentifier
-          );
-
           // Apply client-level protection before input validation.
           const clientLimit = await consumeLoginAttempt(
             trackingType,
@@ -70,7 +69,8 @@ export const authOptions: NextAuthOptions = {
           );
 
           if (!clientLimit.allowed) {
-            await sleep(clientThrottleMs);
+            // Rejected by limiter: do not run bcrypt to avoid CPU exhaustion.
+            await sleep(Math.min(1000, computeThrottleDelayMs(clientLimit.attempts)));
             console.log("[AUTH] Client rate limit exceeded");
             return null;
           }
@@ -83,7 +83,7 @@ export const authOptions: NextAuthOptions = {
                 ? credentials.password
                 : "invalid-password";
             await verifyPasswordAgainstDummy(rawPassword);
-            await sleep(clientThrottleMs);
+            await sleep(computeThrottleDelayMs(clientLimit.attempts));
             return null;
           }
 
@@ -96,8 +96,8 @@ export const authOptions: NextAuthOptions = {
           );
 
           if (!emailLimit.allowed) {
-            await verifyPasswordAgainstDummy(password);
-            await sleep(clientThrottleMs);
+            // Rejected by limiter: do not run bcrypt to avoid CPU exhaustion.
+            await sleep(Math.min(1000, computeThrottleDelayMs(emailLimit.attempts)));
             console.log("[AUTH] Email rate limit exceeded");
             return null;
           }
@@ -115,7 +115,11 @@ export const authOptions: NextAuthOptions = {
 
           if (!user || !user.isActive) {
             await verifyPasswordAgainstDummy(password);
-            await sleep(clientThrottleMs);
+            await sleep(
+              computeThrottleDelayMs(
+                Math.max(clientLimit.attempts, emailLimit.attempts)
+              )
+            );
             return null;
           }
 
@@ -125,13 +129,18 @@ export const authOptions: NextAuthOptions = {
           );
 
           if (!isPasswordValid) {
-            await sleep(clientThrottleMs);
+            await sleep(
+              computeThrottleDelayMs(
+                Math.max(clientLimit.attempts, emailLimit.attempts)
+              )
+            );
             return null;
           }
 
           // Reset only the email counter on successful authentication.
+          // Conditional reset avoids erasing concurrent failures recorded after this attempt.
           // Client/IP throttling is intentionally preserved.
-          await resetEmailLoginAttempts(email);
+          await resetEmailLoginAttempts(email, emailLimit.attempts);
 
           return {
             id: user.id,

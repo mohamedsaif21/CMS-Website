@@ -2,9 +2,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 
 export async function getAdminAuthorization() {
+  // NextAuth may generate cryptographic values before reading request cookies.
+  // Defer session processing until an incoming request exists.
+  await connection();
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {

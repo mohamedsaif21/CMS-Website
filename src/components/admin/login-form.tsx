@@ -93,7 +93,11 @@ export function AdminLoginForm() {
       return;
     }
 
-    void handleSubmit(onSubmit)(event);
+    isSubmittingRef.current = true;
+
+    void handleSubmit(onSubmit, () => {
+      isSubmittingRef.current = false;
+    })(event);
   };
 
   return (

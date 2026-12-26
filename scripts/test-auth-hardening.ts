@@ -30,14 +30,16 @@ async function main() {
     throw new Error("Local development database required");
   }
 
-  const email = `reset-race-${randomUUID()}@example.com`;
+  const raceEmail = `race-${randomUUID()}@example.com`;
+  const staleResetEmail = `stale-reset-${randomUUID()}@example.com`;
   const ip = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
   const badEmail = `bad-${randomUUID()}@example.com`;
   const expEmail = `expiry-${randomUUID()}@example.com`;
   const throttleEmail = `throttle-${randomUUID()}@example.com`;
   const blockedIp = `198.51.100.${Math.floor(Math.random() * 200) + 1}`;
   const keys = [
-    keyFor("email", email),
+    keyFor("email", raceEmail),
+    keyFor("email", staleResetEmail),
     keyFor("ip", ip),
     keyFor("email", badEmail),
     keyFor("email", expEmail),
@@ -46,24 +48,35 @@ async function main() {
   ];
 
   try {
-    await consumeLoginAttempt("email", email);
-    await consumeLoginAttempt("email", email);
+    // Race: reset and concurrent failed attempt must not leave stale pre-reset count.
+    await consumeLoginAttempt("email", raceEmail);
+    await consumeLoginAttempt("email", raceEmail);
     await consumeLoginAttempt("ip", ip);
 
     const [resetResult, attemptResult] = await Promise.allSettled([
-      resetEmailLoginAttempts(email),
-      consumeLoginAttempt("email", email),
+      resetEmailLoginAttempts(raceEmail),
+      consumeLoginAttempt("email", raceEmail),
     ]);
 
     assert.equal(resetResult.status, "fulfilled");
     assert.equal(attemptResult.status, "fulfilled");
 
-    // After concurrent reset+attempt, counter must not be stale pre-reset value (2).
-    const probe = await consumeLoginAttempt("email", email);
+    const probe = await consumeLoginAttempt("email", raceEmail);
     assert.equal(probe.allowed, true);
-    const emailRecord = await prisma.loginRateLimit.findUnique({ where: { key: keyFor("email", email) } });
-    assert.ok(emailRecord);
-    assert.ok(emailRecord.failedAttempts <= 2);
+    const raceRecord = await prisma.loginRateLimit.findUnique({ where: { key: keyFor("email", raceEmail) } });
+    assert.ok(raceRecord);
+    assert.ok(raceRecord.failedAttempts <= 2);
+
+    // Stale reset must NOT erase a newer failed attempt that happened after the successful attempt consumed its slot.
+    const successAttempt = await consumeLoginAttempt("email", staleResetEmail); // attempt #1 (simulated successful login)
+    assert.equal(successAttempt.allowed, true);
+    const newerFailure = await consumeLoginAttempt("email", staleResetEmail); // attempt #2 happened before reset executes
+    assert.equal(newerFailure.allowed, true);
+    await resetEmailLoginAttempts(staleResetEmail, successAttempt.attempts);
+    const staleRecord = await prisma.loginRateLimit.findUnique({ where: { key: keyFor("email", staleResetEmail) } });
+    assert.ok(staleRecord);
+    assert.equal(staleRecord.failedAttempts, 2);
+    console.log("PASS: stale reset does not erase newer concurrent failure");
 
     // Client/IP counter independent.
     const ipSecond = await consumeLoginAttempt("ip", ip);
