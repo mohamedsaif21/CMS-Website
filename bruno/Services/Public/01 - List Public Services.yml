@@ -1,0 +1,69 @@
+info:
+  name: 01 - List Public Services
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/public/services?page=1&pageSize=20&sortBy=sortOrder&sortDir=asc"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Success envelope contains items and pagination", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(true);
+          expect(body.data.items).to.be.an("array");
+          expect(body.data.pagination).to.have.property("total");
+          expect(body.data.items.length).to.be.greaterThan(0);
+        });
+
+        test("Canonical services are visible", function () {
+          const slugs = res.getBody().data.items.map(function (item) {
+            return item.slug;
+          });
+
+          expect(slugs).to.include("home-renovation");
+          expect(slugs).to.include("full-house-renovation");
+        });
+
+        test("Public metadata exclusion", function () {
+          const forbidden = [
+            "isActive",
+            "sortOrder",
+            "imagePublicId",
+            "createdAt",
+            "updatedAt",
+            "enquiryCount",
+            "description",
+            "stack",
+            "meta"
+          ];
+
+          res.getBody().data.items.forEach(function (item) {
+            forbidden.forEach(function (key) {
+              expect(item).not.to.have.property(key);
+            });
+            expect(item.ctaLabel).to.equal("View Service");
+            expect(item.image).to.have.property("src");
+            expect(item.image).to.have.property("alt");
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,39 @@
+info:
+  name: 04 - Search Public Services
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/public/services?search={{testRunId}}&page=1&pageSize=20"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Search returns scoped active test service with public-only fields", function () {
+          const body = res.getBody();
+          const runId = bru.getVar("testRunId");
+
+          expect(body.success).to.equal(true);
+          expect(body.data.items.length).to.equal(1);
+          expect(body.data.items[0].slug).to.include(runId);
+          expect(body.data.items[0]).not.to.have.property("enquiryCount");
+          expect(body.data.items[0]).not.to.have.property("isActive");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

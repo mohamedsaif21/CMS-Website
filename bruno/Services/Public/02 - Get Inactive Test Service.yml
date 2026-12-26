@@ -1,0 +1,37 @@
+info:
+  name: 02 - Get Inactive Test Service
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/public/services/{{testServiceSlug}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Inactive service returns 404", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Service not found error is returned without raw database errors", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(false);
+          expect(body.code).to.equal("SERVICE_NOT_FOUND");
+          expect(body).not.to.have.property("stack");
+          expect(body).not.to.have.property("meta");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
