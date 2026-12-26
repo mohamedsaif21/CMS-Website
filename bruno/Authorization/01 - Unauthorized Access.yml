@@ -1,0 +1,38 @@
+info:
+  name: 01 - Unauthorized Access
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Unauthenticated access returns 401", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+
+        test("Request is rejected", function () {
+          expect(res.getBody().success).to.equal(false);
+        });
+
+        test("Authentication is required", function () {
+          expect(res.getBody().message).to.equal(
+            "Authentication required"
+          );
+        });
+
+        test("Administrator data is not exposed", function () {
+          expect(res.getBody()).not.to.have.property("data");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
