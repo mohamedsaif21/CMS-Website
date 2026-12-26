@@ -1,0 +1,49 @@
+info:
+  name: 05 - Update Test Service
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/admin/services/{{testServiceId}}"
+  body:
+    type: json
+    json: |-
+      {
+        "title": "{{testServiceTitle}} Updated",
+        "shortDescription": "Updated Bruno test short description.",
+        "badgeLabel": null,
+        "deliverables": ["Updated test deliverable"],
+        "sortOrder": 901
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Partial update applies changes and preserves immutable slug", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(true);
+          expect(body.data.title).to.equal(bru.getVar("testServiceTitle") + " Updated");
+          expect(body.data.badgeLabel).to.equal("");
+          expect(body.data.deliverables).to.deep.equal(["Updated test deliverable"]);
+          expect(body.data.sortOrder).to.equal(901);
+          expect(body.data.slug).to.equal(bru.getVar("testServiceSlug"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

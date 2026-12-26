@@ -1,0 +1,42 @@
+info:
+  name: 06 - Deactivate Test Service
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/admin/services/{{testServiceId}}"
+  body:
+    type: json
+    json: |-
+      {
+        "isActive": false
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Test service is deactivated", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(true);
+          expect(body.data.id).to.equal(bru.getVar("testServiceId"));
+          expect(body.data.isActive).to.equal(false);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

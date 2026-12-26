@@ -1,0 +1,78 @@
+info:
+  name: 02 - Create Test Service
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/services"
+  body:
+    type: json
+    json: |-
+      {
+        "title": "{{testServiceTitle}}",
+        "slug": "{{testServiceSlug}}",
+        "category": "Kitchen Renovation",
+        "shortDescription": "Bruno test short description for service CRUD.",
+        "fullDescription": "Bruno test full description used to verify service creation, updates, and public visibility.",
+        "badgeLabel": "Bruno Test",
+        "serviceInfo": [
+          { "iconKey": "home", "label": "Test Planning" }
+        ],
+        "deliverables": ["Test deliverable one", "Test deliverable two"],
+        "imageUrl": null,
+        "altText": null,
+        "imagePublicId": null,
+        "sortOrder": 900,
+        "isActive": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: pre-request
+      code: |-
+        const suffix = Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e6).toString(36);
+
+        bru.setVar("testRunId", suffix);
+        bru.setVar("testServiceTitle", "Bruno Test Service " + suffix);
+        bru.setVar("testServiceSlug", "bruno-test-" + suffix);
+        bru.setVar("testServiceId", "");
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        if (res.getStatus() === 201 && body.success && body.data && body.data.id && body.data.slug) {
+          bru.setVar("testServiceId", body.data.id);
+          bru.setVar("testServiceSlug", body.data.slug);
+          console.log("Captured Bruno test service: " + body.data.slug);
+        }
+    - type: tests
+      code: |-
+        test("Status code is 201", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Created service returns success envelope with admin fields", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(true);
+          expect(body.data.id).to.be.a("string");
+          expect(body.data.slug).to.equal(bru.getVar("testServiceSlug"));
+          expect(body.data.fullDescription).to.be.a("string");
+          expect(body.data.isActive).to.equal(true);
+          expect(body.data.enquiryCount).to.equal(0);
+          expect(body.data.createdAt).to.be.a("string");
+          expect(body.data.updatedAt).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
