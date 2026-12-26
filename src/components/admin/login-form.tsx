@@ -55,10 +55,6 @@ export function AdminLoginForm() {
   };
 
   const onSubmit = async (values: LoginInput) => {
-    if (isSubmittingRef.current) {
-      return;
-    }
-
     isSubmittingRef.current = true;
     setAuthError(null);
 
