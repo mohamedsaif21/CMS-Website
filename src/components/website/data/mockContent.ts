@@ -35,11 +35,11 @@ export const mockWebsiteContent: WebsiteContent = {
     copyrightText: "© 2026 KAVI'S Construction and Renovation. All rights reserved.",
   },
 
-  // Header navigation: Home, About (/#about), Services (/services), Projects (/#projects), Blogs (/blogs), Reviews (/#reviews)
+  // Header navigation: Home, About, Services, Projects, Reviews scroll on `/`; ONLY Blogs & Book Now open separate pages
   navigation: [
-    { id: "home", label: "Home", href: "/" },
+    { id: "home", label: "Home", href: "/#home" },
     { id: "about", label: "About", href: "/#about" },
-    { id: "services", label: "Services", href: "/services" },
+    { id: "services", label: "Services", href: "/#services" },
     { id: "projects", label: "Projects", href: "/#projects" },
     { id: "blogs", label: "Blogs", href: "/blogs" },
     { id: "reviews", label: "Reviews", href: "/#reviews" },
@@ -550,20 +550,20 @@ export const mockWebsiteContent: WebsiteContent = {
     summary:
       "Focused on home renovation, bathroom renovation, kitchen renovation, waterproofing, and full house renovation.",
     exploreLinks: [
-      { id: "f-home", label: "Home", href: "/" },
+      { id: "f-home", label: "Home", href: "/#home" },
       { id: "f-about", label: "About", href: "/#about" },
-      { id: "f-services", label: "Services", href: "/services" },
+      { id: "f-services", label: "Services", href: "/#services" },
       { id: "f-projects", label: "Projects", href: "/#projects" },
       { id: "f-blogs", label: "Blogs", href: "/blogs" },
       { id: "f-reviews", label: "Reviews", href: "/#reviews" },
       { id: "f-booking", label: "Book Now", href: "/booking" },
     ],
     serviceLinks: [
-      { label: "Home Renovation", href: "/services" },
-      { label: "Bathroom Renovation", href: "/services" },
-      { label: "Kitchen Renovation", href: "/services" },
-      { label: "Waterproofing", href: "/services" },
-      { label: "Full House Renovation", href: "/services" },
+      { label: "Home Renovation", href: "/#services" },
+      { label: "Bathroom Renovation", href: "/#services" },
+      { label: "Kitchen Renovation", href: "/#services" },
+      { label: "Waterproofing", href: "/#services" },
+      { label: "Full House Renovation", href: "/#services" },
     ],
     legalLinks: [
       { label: "Privacy Policy", href: "/booking" },
