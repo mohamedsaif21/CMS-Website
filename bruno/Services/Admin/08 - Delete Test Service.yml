@@ -14,13 +14,24 @@ runtime:
       code: |-
         const id = bru.getVar("testServiceId");
         const slug = bru.getVar("testServiceSlug");
+        const title = bru.getVar("testServiceTitle");
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-        if (!id || typeof slug !== "string" || !slug.startsWith("bruno-test-")) {
+        if (
+          !uuidPattern.test(id || "") ||
+          typeof slug !== "string" ||
+          !slug.startsWith("bruno-test-") ||
+          typeof title !== "string" ||
+          !title.startsWith("Bruno Test Service ")
+        ) {
           throw new Error("Refusing cleanup: no uniquely identified Bruno test service captured");
         }
     - type: after-response
       code: |-
-        if (res.getStatus() === 200 && res.getBody().success === true) {
+        const capturedId = bru.getVar("testServiceId");
+        const body = res.getBody();
+
+        if (res.getStatus() === 200 && body.success === true && body.data && body.data.id === capturedId) {
           bru.setVar("testServiceId", "");
           bru.setVar("testServiceSlug", "");
           bru.setVar("testServiceTitle", "");

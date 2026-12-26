@@ -1,0 +1,49 @@
+info:
+  name: 03 - Create Invalid Payload
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/services"
+  body:
+    type: json
+    json: |-
+      {
+        "title": "",
+        "slug": "",
+        "category": "Invalid Category",
+        "shortDescription": "",
+        "fullDescription": "",
+        "unexpectedField": "not-allowed"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Validation issues are reported", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(false);
+          expect(body.code).to.equal("VALIDATION_ERROR");
+          expect(body.errors).to.be.an("array");
+          expect(body.errors.length).to.be.greaterThan(0);
+          expect(body).not.to.have.property("data");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

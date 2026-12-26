@@ -42,7 +42,14 @@ runtime:
       code: |-
         const body = res.getBody();
 
-        if (res.getStatus() === 201 && body.success && body.data && body.data.id && body.data.slug) {
+        if (
+          res.getStatus() === 201 &&
+          body.success &&
+          body.data &&
+          typeof body.data.id === "string" &&
+          typeof body.data.slug === "string" &&
+          body.data.slug.startsWith("bruno-test-")
+        ) {
           bru.setVar("testServiceId", body.data.id);
           bru.setVar("testServiceSlug", body.data.slug);
           console.log("Captured Bruno test service: " + body.data.slug);
