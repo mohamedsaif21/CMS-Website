@@ -9,8 +9,8 @@ type MockState = {
   rate: { allowed: boolean; retryAfter: number; attempts: number };
   rateCalls: string[];
   uploadCalls: unknown[];
-  uploadResult?: any;
-  uploadThrow?: any;
+  uploadResult?: unknown;
+  uploadThrow?: unknown;
 };
 
 const state: MockState = {
