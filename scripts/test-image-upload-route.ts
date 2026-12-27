@@ -30,7 +30,7 @@ function reset() {
 }
 
 const deps = {
-  requireApiAdmin: async () => state.auth as any,
+  requireApiAdmin: async () => state.auth,
   consumeRateLimit: async (adminId: string) => { state.rateCalls.push(adminId); return state.rate; },
   uploadImage: async (input: unknown) => {
     state.uploadCalls.push(input);
@@ -89,7 +89,7 @@ async function run() {
   const png = await makePng();
 
   await test("rejects unauthenticated request", async () => {
-    state.auth = { admin: null, error: new Response(JSON.stringify({ success: false, message: "Authentication required" }), { status: 401, headers: { "Content-Type": "application/json" } }) as any };
+    state.auth = { admin: null, error: new Response(JSON.stringify({ success: false, message: "Authentication required" }), { status: 401, headers: { "Content-Type": "application/json" } }) };
     const req = new Request("http://localhost/api/admin/images/upload", { method: "POST", body: png as unknown as BodyInit });
     const res = await handleAdminImageUpload(req, deps);
     assert.equal(res.status, 401);
