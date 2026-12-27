@@ -1,0 +1,32 @@
+info:
+  name: 09 - Unexpected Field
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/images/upload"
+  body:
+    type: multipart-form
+    data:
+      - name: destination
+        type: text
+        value: services
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - fixtures\media\valid.png
+        contentType: File
+      - name: extraField
+        type: text
+        value: test
+        contentType: Text
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

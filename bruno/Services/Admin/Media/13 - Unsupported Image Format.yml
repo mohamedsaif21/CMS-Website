@@ -1,0 +1,28 @@
+info:
+  name: 13 - Unsupported Image Format
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/images/upload"
+  body:
+    type: multipart-form
+    data:
+      - name: destination
+        type: text
+        value: services
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - fixtures\media\unsupported.gif
+        contentType: image/gif
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

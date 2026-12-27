@@ -1,0 +1,28 @@
+info:
+  name: 12 - Oversized Image
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/images/upload"
+  body:
+    type: multipart-form
+    data:
+      - name: destination
+        type: text
+        value: services
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - fixtures\media\oversized-image.png
+        contentType: file
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
