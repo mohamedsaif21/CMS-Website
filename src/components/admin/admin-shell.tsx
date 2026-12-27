@@ -89,25 +89,25 @@ function SidebarNavContent({
   return (
     <nav
       aria-label="Administrator navigation"
-      className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-4"
+      className="admin-sidebar-scroll flex-1 overflow-x-hidden overflow-y-auto px-3 py-3"
     >
-      <div className="space-y-6">
+      <div className="space-y-4">
         {ADMIN_NAV_GROUPS.map((group, groupIndex) => (
-          <div key={group.label} className="space-y-1">
+          <div key={group.label} className="space-y-0.5">
             {collapsed ? (
               groupIndex > 0 ? (
                 <div
-                  className="mx-auto mb-3 h-px w-6 bg-white/10"
+                  className="mx-auto mb-2.5 h-px w-6 bg-white/10"
                   aria-hidden="true"
                 />
               ) : null
             ) : (
-              <p className="px-2.5 pb-1.5 text-[0.6875rem] font-medium tracking-[0.1em] text-neutral-400 uppercase">
+              <p className="px-2.5 pb-1 text-[0.6875rem] font-medium tracking-[0.1em] text-neutral-400 uppercase">
                 {group.label}
               </p>
             )}
 
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = item.available && isNavItemActive(item, pathname);
@@ -120,7 +120,7 @@ function SidebarNavContent({
                       aria-current={active ? "page" : undefined}
                       aria-label={collapsed ? item.label : undefined}
                       className={cn(
-                        "group relative flex h-10 items-center rounded-lg text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                        "group relative flex h-9 items-center rounded-lg text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                         collapsed ? "justify-center px-0" : "gap-3 px-2.5",
                         active
                           ? "bg-white/[0.11] text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
@@ -171,7 +171,7 @@ function SidebarNavContent({
                       collapsed ? `${item.label} (Coming soon)` : undefined
                     }
                     className={cn(
-                      "flex h-10 cursor-not-allowed items-center rounded-lg text-sm font-medium text-neutral-400/80 select-none outline-none focus-visible:ring-2 focus-visible:ring-white/25",
+                      "flex h-9 cursor-not-allowed items-center rounded-lg text-sm font-medium text-neutral-400/80 select-none outline-none focus-visible:ring-2 focus-visible:ring-white/25",
                       collapsed
                         ? "justify-center px-0"
                         : "justify-between gap-2 px-2.5"
@@ -253,7 +253,10 @@ export function AdminShell({ admin, children }: AdminShellProps) {
 
   return (
     <TooltipProvider delay={180}>
-      <div className="flex min-h-dvh w-full bg-neutral-50/80 text-neutral-950">
+      <div
+        data-admin-shell=""
+        className="flex min-h-dvh w-full bg-neutral-50/80 text-neutral-950"
+      >
         {/* Desktop Collapsible Dark Sidebar */}
         <aside
           id="admin-desktop-sidebar"
