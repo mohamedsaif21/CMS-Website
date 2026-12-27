@@ -11,6 +11,7 @@ export interface MediaAsset {
   width?: number;
   height?: number;
   caption?: string;
+  objectPosition?: string;
 }
 
 export interface NavItem {
