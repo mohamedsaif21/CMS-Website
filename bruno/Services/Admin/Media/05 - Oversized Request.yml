@@ -1,0 +1,28 @@
+info:
+  name: 05 - Oversized Request
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/images/upload"
+  body:
+    type: multipart-form
+    data:
+      - name: destination
+        type: text
+        value: Text
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - fixtures\media\oversized-request.bin
+        contentType: application/octet-stream
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
