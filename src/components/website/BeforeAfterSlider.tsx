@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 import Image from "next/image";
 import { MoveHorizontal } from "lucide-react";
 import type { BeforeAfterComparison } from "./types/cms";
@@ -10,10 +10,10 @@ interface BeforeAfterSliderProps {
 }
 
 /**
- * Clean, borderless interactive Before & After comparison slider.
- * Two matching landscape images, vertical draggable divider, circular handle
- * with left/right arrows, simple BEFORE/AFTER labels, zero outer card frame
- * and zero captions/descriptions below.
+ * Full-range (0%–100%) interactive Before & After comparison slider.
+ * - Single `position` state drives image clip-path, vertical divider, and handle.
+ * - Supports mouse drag, touch drag, click-to-jump, pointer events, and native
+ *   controlled range input (keyboard arrows / Home / End / screen readers).
  */
 export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -24,10 +24,11 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return;
     const raw = ((clientX - rect.left) / rect.width) * 100;
-    setPosition(Math.max(4, Math.min(96, raw)));
+    setPosition(Math.max(0, Math.min(100, raw)));
   }, []);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).tagName === "INPUT") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setIsDragging(true);
     updateFromClientX(event.clientX);
@@ -45,21 +46,8 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
     setIsDragging(false);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.shiftKey ? 10 : 4;
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      setPosition((prev) => Math.max(4, prev - step));
-    } else if (event.key === "ArrowRight") {
-      event.preventDefault();
-      setPosition((prev) => Math.min(96, prev + step));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setPosition(4);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setPosition(96);
-    }
+  const handleRangeChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setPosition(Number(event.target.value));
   };
 
   return (
@@ -69,58 +57,71 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className="relative aspect-[16/10] w-full cursor-ew-resize select-none overflow-hidden rounded-[22px] bg-[#1e1d1a] touch-none"
+      className="relative aspect-[16/10] w-full select-none touch-none"
     >
-      {/* After Image */}
-      <Image
-        src={comparison.afterImage.src}
-        alt={comparison.afterImage.alt}
-        fill
-        sizes="(max-width: 1024px) 100vw, 58vw"
-        className="pointer-events-none object-cover"
-        draggable={false}
-      />
-
-      {/* Before Image (clipped left of divider) */}
-      <div
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
-      >
+      {/* Rounded clipped image stack (exact matching dimensions) */}
+      <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-[#1e1d1a]">
+        {/* After Image (Full right base layer) */}
         <Image
-          src={comparison.beforeImage.src}
-          alt={comparison.beforeImage.alt}
+          src={comparison.afterImage.src}
+          alt={comparison.afterImage.alt}
           fill
           sizes="(max-width: 1024px) 100vw, 58vw"
-          className="object-cover"
+          className="pointer-events-none object-cover object-center"
           draggable={false}
+        />
+
+        {/* Before Image (Full left layer clipped to exact divider percentage) */}
+        <div
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
+        >
+          <Image
+            src={comparison.beforeImage.src}
+            alt={comparison.beforeImage.alt}
+            fill
+            sizes="(max-width: 1024px) 100vw, 58vw"
+            className="object-cover object-center"
+            draggable={false}
+          />
+        </div>
+
+        {/* Simple BEFORE / AFTER Labels Inside Image */}
+        <span className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-[#1b1a17]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[#ffffff] uppercase">
+          {comparison.beforeLabel}
+        </span>
+        <span className="pointer-events-none absolute top-4 right-4 z-10 rounded-full bg-[#1b1a17]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[#ffffff] uppercase">
+          {comparison.afterLabel}
+        </span>
+
+        {/* Vertical divider line synced to exact position */}
+        <div
+          aria-hidden="true"
+          style={{ left: `${position}%` }}
+          className="pointer-events-none absolute top-0 bottom-0 z-20 w-[2px] -translate-x-1/2 bg-[#e5bc73]"
         />
       </div>
 
-      {/* Simple BEFORE / AFTER Labels Inside Image */}
-      <span className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-[#1b1a17]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[#ffffff] uppercase">
-        {comparison.beforeLabel}
-      </span>
-      <span className="pointer-events-none absolute top-4 right-4 z-10 rounded-full bg-[#1b1a17]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[#ffffff] uppercase">
-        {comparison.afterLabel}
-      </span>
-
-      {/* Vertical Draggable Divider & Circular Handle */}
+      {/* Circular drag handle (unclipped so it stays completely visible at 0% and 100%) */}
       <div
-        role="slider"
-        tabIndex={0}
-        aria-label="Compare before and after renovation"
-        aria-valuemin={4}
-        aria-valuemax={96}
-        aria-valuenow={Math.round(position)}
-        onKeyDown={handleKeyDown}
+        aria-hidden="true"
         style={{ left: `${position}%` }}
-        className="absolute top-0 bottom-0 z-20 -translate-x-1/2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5bc73]"
+        className="pointer-events-none absolute top-1/2 z-20 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#e5bc73] bg-[#161513] text-[#e5bc73] shadow-md sm:h-12 sm:w-12"
       >
-        <div className="mx-auto h-full w-[2px] bg-[#e5bc73]" />
-        <div className="absolute top-1/2 left-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#e5bc73] bg-[#161513] text-[#e5bc73] shadow-md sm:h-13 sm:w-13">
-          <MoveHorizontal className="h-5 w-5" aria-hidden="true" />
-        </div>
+        <MoveHorizontal className="h-4 w-4 sm:h-5 sm:w-5" />
       </div>
+
+      {/* Accessible controlled full-width range input (0–100%) */}
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={Math.round(position)}
+        onChange={handleRangeChange}
+        aria-label="Compare before and after renovation"
+        className="absolute inset-0 z-30 h-full w-full cursor-ew-resize appearance-none bg-transparent opacity-0 touch-none"
+      />
     </div>
   );
 }

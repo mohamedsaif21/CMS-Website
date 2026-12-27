@@ -1,6 +1,8 @@
 import heroKitchen from "../assets/hero-kitchen.jpg";
 import heroResidence from "../assets/hero-residence.jpg";
+import projectCourtyard from "../assets/project-courtyard.jpg";
 import projectHarbor from "../assets/project-harbor.jpg";
+import projectRidge from "../assets/project-ridge.jpg";
 import serviceKitchenBath from "../assets/service-kitchen-bath.jpg";
 import serviceNewBuild from "../assets/service-new-build.jpg";
 import serviceRenovation from "../assets/service-renovation.jpg";
@@ -35,11 +37,11 @@ export const mockWebsiteContent: WebsiteContent = {
     copyrightText: "© 2026 KAVI'S Construction and Renovation. All rights reserved.",
   },
 
-  // Header navigation: Home, About (/#about), Services (/services), Projects (/#projects), Blogs (/blogs), Reviews (/#reviews)
+  // Header navigation: Home, About, Services, Projects, Reviews scroll on `/`; ONLY Blogs & Book Now open separate pages
   navigation: [
-    { id: "home", label: "Home", href: "/" },
+    { id: "home", label: "Home", href: "/#home" },
     { id: "about", label: "About", href: "/#about" },
-    { id: "services", label: "Services", href: "/services" },
+    { id: "services", label: "Services", href: "/#services" },
     { id: "projects", label: "Projects", href: "/#projects" },
     { id: "blogs", label: "Blogs", href: "/blogs" },
     { id: "reviews", label: "Reviews", href: "/#reviews" },
@@ -403,6 +405,35 @@ export const mockWebsiteContent: WebsiteContent = {
     },
   ],
 
+  // CMS-ready promotional banners (Poster 2 is demonstration content — no invented discounts/prices)
+  promoBanners: [
+    {
+      id: "promo-home-renovation",
+      heading: "Planning a Home Renovation?",
+      description:
+        "Let's transform your home with thoughtful design and quality workmanship.",
+      ctaLabel: "Explore Our Services",
+      ctaHref: "/#services",
+      image: {
+        src: projectCourtyard,
+        alt: "Modern courtyard home renovation with warm wood cladding and large glass windows",
+      },
+    },
+    {
+      id: "promo-new-year",
+      heading: "Start the New Year with a Better Home!",
+      description:
+        "Give your home a fresh new look with our renovation services.",
+      ctaLabel: "Book Your Consultation",
+      ctaHref: "/booking",
+      image: {
+        src: projectRidge,
+        alt: "Contemporary stone and timber renovated residence surrounded by greenery",
+      },
+      isDemoContent: true,
+    },
+  ],
+
   blogsHeading: {
     eyebrow: "",
     heading: "Blogs",
@@ -550,20 +581,20 @@ export const mockWebsiteContent: WebsiteContent = {
     summary:
       "Focused on home renovation, bathroom renovation, kitchen renovation, waterproofing, and full house renovation.",
     exploreLinks: [
-      { id: "f-home", label: "Home", href: "/" },
+      { id: "f-home", label: "Home", href: "/#home" },
       { id: "f-about", label: "About", href: "/#about" },
-      { id: "f-services", label: "Services", href: "/services" },
+      { id: "f-services", label: "Services", href: "/#services" },
       { id: "f-projects", label: "Projects", href: "/#projects" },
       { id: "f-blogs", label: "Blogs", href: "/blogs" },
       { id: "f-reviews", label: "Reviews", href: "/#reviews" },
       { id: "f-booking", label: "Book Now", href: "/booking" },
     ],
     serviceLinks: [
-      { label: "Home Renovation", href: "/services" },
-      { label: "Bathroom Renovation", href: "/services" },
-      { label: "Kitchen Renovation", href: "/services" },
-      { label: "Waterproofing", href: "/services" },
-      { label: "Full House Renovation", href: "/services" },
+      { label: "Home Renovation", href: "/#services" },
+      { label: "Bathroom Renovation", href: "/#services" },
+      { label: "Kitchen Renovation", href: "/#services" },
+      { label: "Waterproofing", href: "/#services" },
+      { label: "Full House Renovation", href: "/#services" },
     ],
     legalLinks: [
       { label: "Privacy Policy", href: "/booking" },

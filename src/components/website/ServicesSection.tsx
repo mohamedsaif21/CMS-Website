@@ -58,23 +58,23 @@ export function ServicesSection({ services }: ServicesSectionProps) {
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="bg-[#f5f1ea] px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="bg-[#f5f1ea] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
           <h2
             id="services-heading"
-            className="kavis-font-serif text-[clamp(1.875rem,2.7vw,2.25rem)] font-medium leading-[1.2] text-[#1e1d1a]"
+            className="kavis-font-serif text-[1.5rem] font-medium leading-[1.2] text-[#1e1d1a] sm:text-[clamp(1.875rem,2.7vw,2.25rem)]"
           >
             Services
           </h2>
         </FadeIn>
 
         {/* Exactly 5 borderless image cards — image, title, short description, View Service ONLY */}
-        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7">
           {services.map((service, index) => (
             <FadeIn key={service.id} delayMs={(index % 3) * 55} className="h-full">
-              <article className="relative flex aspect-[4/4.65] min-h-[400px] w-full flex-col justify-end overflow-hidden rounded-[24px] bg-[#24221f]">
+              <article className="relative flex aspect-[4/3.5] min-h-[250px] w-full flex-col justify-end overflow-hidden rounded-[20px] bg-[#24221f] sm:aspect-[4/4.65] sm:min-h-[400px] sm:rounded-[24px]">
                 <Image
                   src={service.image.src}
                   alt={service.image.alt}
@@ -86,23 +86,23 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                 {/* Soft bottom gradient for crisp white text contrast */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#141311]/95 via-[#141311]/72 to-transparent"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] bg-gradient-to-t from-[#141311]/95 via-[#141311]/72 to-transparent sm:h-[62%]"
                 />
 
-                <div className="relative z-10 px-5 pt-10 pb-5 sm:px-6 sm:pb-6">
-                  <h3 className="kavis-font-serif text-[1.375rem] font-medium leading-[1.24] text-[#ffffff] sm:text-[1.45rem]">
+                <div className="relative z-10 px-4 pt-8 pb-4 sm:px-6 sm:pt-10 sm:pb-6">
+                  <h3 className="kavis-font-serif text-[1.15rem] font-medium leading-[1.24] text-[#ffffff] sm:text-[1.45rem]">
                     {service.title}
                   </h3>
 
-                  <p className="mt-2 line-clamp-2 text-[0.875rem] leading-[1.58] text-[#ece7dd]">
+                  <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-[1.52] text-[#ece7dd] sm:mt-2 sm:text-[0.875rem] sm:leading-[1.58]">
                     {service.shortDescription}
                   </p>
 
-                  <div className="mt-4">
+                  <div className="mt-3 sm:mt-4">
                     <button
                       type="button"
                       onClick={(e) => openService(service, e.currentTarget)}
-                      className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[#ffffff] px-5 py-2.5 text-[0.875rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#efeae1]"
+                      className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[#ffffff] px-4 py-2 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#efeae1] sm:min-h-[46px] sm:px-5 sm:py-2.5 sm:text-[0.875rem]"
                     >
                       View Service
                     </button>

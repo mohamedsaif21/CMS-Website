@@ -1,0 +1,65 @@
+info:
+  name: 01 - List Services
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/admin/services"
+  body:
+    type: json
+    data: |-
+      {
+        "page": 1,
+        "pageSize": 10,
+        "total": 5,
+        "totalPages": 1,
+        "hasNextPage": false,
+        "hasPreviousPage": false
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Success envelope contains items and pagination", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(true);
+          expect(body.data).to.have.property("items");
+          expect(body.data).to.have.property("pagination");
+          expect(body.data.items).to.be.an("array");
+          expect(body.data.pagination.page).to.equal(1);
+          expect(body.data.pagination.pageSize).to.equal(50);
+        });
+
+        test("Admin services include internal metadata", function () {
+          const items = res.getBody().data.items;
+
+          expect(items.length).to.be.greaterThan(0);
+          items.forEach(function (item) {
+            expect(item).to.have.property("fullDescription");
+            expect(item).to.have.property("isActive");
+            expect(item).to.have.property("sortOrder");
+            expect(item).to.have.property("imagePublicId");
+            expect(item).to.have.property("createdAt");
+            expect(item).to.have.property("updatedAt");
+            expect(item).to.have.property("enquiryCount");
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

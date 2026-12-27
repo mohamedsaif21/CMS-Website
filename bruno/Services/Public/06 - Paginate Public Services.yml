@@ -1,0 +1,42 @@
+info:
+  name: 06 - Paginate Public Services
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/public/services?page=1&pageSize=2&sortBy=sortOrder&sortDir=asc"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Pagination metadata and page size are enforced", function () {
+          const body = res.getBody();
+          const pagination = body.data.pagination;
+
+          expect(body.success).to.equal(true);
+          expect(body.data.items.length).to.equal(2);
+          expect(pagination.page).to.equal(1);
+          expect(pagination.pageSize).to.equal(2);
+          expect(pagination.total).to.be.greaterThan(2);
+          expect(pagination.totalPages).to.equal(Math.ceil(pagination.total / 2));
+          expect(pagination.hasPreviousPage).to.equal(false);
+          expect(pagination.hasNextPage).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

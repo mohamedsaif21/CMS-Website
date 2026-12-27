@@ -231,6 +231,16 @@ export interface FooterContent {
   legalLinks: Array<{ label: string; href: string }>;
 }
 
+export interface PromoBannerItem {
+  id: string;
+  heading: string;
+  description: string;
+  ctaLabel: string;
+  ctaHref: string;
+  image: MediaAsset;
+  isDemoContent?: boolean;
+}
+
 export interface WebsiteContent {
   site: SiteSettings;
   navigation: NavItem[];
@@ -250,6 +260,7 @@ export interface WebsiteContent {
     categories: ProjectCategory[];
   };
   projects: ProjectItem[];
+  promoBanners: PromoBannerItem[];
   blogsHeading: {
     eyebrow: string;
     heading: string;

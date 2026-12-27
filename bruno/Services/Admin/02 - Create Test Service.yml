@@ -1,0 +1,58 @@
+info:
+  name: 02 - Create Test Service
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/public/services/bruno-test-1798302531761"
+  body:
+    type: json
+    data: |-
+      {
+        "success": false,
+        "message": "Service not found",
+        "code": "SERVICE_NOT_FOUND"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        if (res.getStatus() === 201 && body.success && body.data && body.data.id && body.data.slug) {
+          bru.setVar("testServiceId", body.data.id);
+          bru.setVar("testServiceSlug", body.data.slug);
+          console.log("Captured Bruno test service: " + body.data.slug);
+        }
+    - type: tests
+      code: |-
+        test("Status code is 201", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Created service returns success envelope with admin fields", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(true);
+          expect(body.data.id).to.be.a("string");
+          expect(body.data.slug).to.equal(bru.getVar("testServiceSlug"));
+          expect(body.data.fullDescription).to.be.a("string");
+          expect(body.data.isActive).to.equal(true);
+          expect(body.data.enquiryCount).to.equal(0);
+          expect(body.data.createdAt).to.be.a("string");
+          expect(body.data.updatedAt).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

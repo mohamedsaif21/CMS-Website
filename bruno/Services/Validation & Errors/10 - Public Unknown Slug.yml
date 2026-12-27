@@ -1,0 +1,44 @@
+info:
+  name: 10 - Public Unknown Slug
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/public/services/{{testServiceSlug}}-missing"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: pre-request
+      code: |-
+        const slug = bru.getVar("testServiceSlug");
+
+        if (typeof slug !== "string" || !slug.startsWith("bruno-test-")) {
+          throw new Error("Create Test Service must run first to capture a unique test slug");
+        }
+    - type: tests
+      code: |-
+        test("Status code is 404", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Missing slug returns service not found error", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(false);
+          expect(body.code).to.equal("SERVICE_NOT_FOUND");
+          expect(body).not.to.have.property("stack");
+          expect(body).not.to.have.property("meta");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

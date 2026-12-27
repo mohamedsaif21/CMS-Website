@@ -1,0 +1,8 @@
+name: Local
+variables:
+  - name: baseUrl
+    value: http://localhost:3000
+  - name: adminEmail
+    value: "{{process.env.ADMIN_EMAIL}}"
+  - name: adminPassword
+    value: "{{process.env.ADMIN_PASSWORD}}"

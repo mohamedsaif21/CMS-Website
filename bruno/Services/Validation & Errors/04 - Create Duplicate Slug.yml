@@ -1,0 +1,55 @@
+info:
+  name: 04 - Create Duplicate Slug
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/admin/services"
+  body:
+    type: json
+    json: |-
+      {
+        "title": "{{testServiceTitle}}",
+        "slug": "{{testServiceSlug}}",
+        "category": "Kitchen Renovation",
+        "shortDescription": "Duplicate slug verification.",
+        "fullDescription": "Testing duplicate slug prevention.",
+        "sortOrder": 900,
+        "isActive": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: pre-request
+      code: |-
+        const slug = bru.getVar("testServiceSlug");
+
+        if (typeof slug !== "string" || !slug.startsWith("bruno-test-")) {
+          throw new Error("Create Test Service must run first to capture a unique test slug");
+        }
+    - type: tests
+      code: |-
+        test("Status code is 409", function () {
+          expect(res.getStatus()).to.equal(409);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Slug conflict error is returned", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(false);
+          expect(body.code).to.equal("SLUG_CONFLICT");
+          expect(body).not.to.have.property("data");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

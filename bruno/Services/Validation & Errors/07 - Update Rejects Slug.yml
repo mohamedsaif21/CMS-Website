@@ -1,0 +1,50 @@
+info:
+  name: 07 - Update Rejects Slug
+  type: http
+  seq: 7
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/admin/services/{{testServiceId}}"
+  body:
+    type: json
+    json: |-
+      {
+        "slug": "attempted-slug-change"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: pre-request
+      code: |-
+        const id = bru.getVar("testServiceId");
+        const slug = bru.getVar("testServiceSlug");
+
+        if (!id || typeof slug !== "string" || !slug.startsWith("bruno-test-")) {
+          throw new Error("Create Test Service must run first to capture a unique test ID");
+        }
+    - type: tests
+      code: |-
+        test("Status code is 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("Response is no-store", function () {
+          expect(res.getHeader("cache-control")).to.equal("no-store");
+        });
+
+        test("Immutable slug rejection returns validation error", function () {
+          const body = res.getBody();
+
+          expect(body.success).to.equal(false);
+          expect(body.code).to.equal("VALIDATION_ERROR");
+          expect(body).not.to.have.property("data");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

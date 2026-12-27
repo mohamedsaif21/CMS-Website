@@ -50,29 +50,29 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
     <section
       id="blogs"
       aria-labelledby="blogs-heading"
-      className="bg-[#fbfaf6] px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
+      className="bg-[#fbfaf6] px-4 py-8 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
           <div className="max-w-3xl">
             <h1
               id="blogs-heading"
-              className="kavis-font-serif text-[clamp(2.125rem,3.6vw,3rem)] font-medium leading-[1.14] text-[#1e1d1a]"
+              className="kavis-font-serif text-[1.85rem] font-medium leading-[1.15] text-[#1e1d1a] sm:text-[clamp(2.125rem,3.6vw,3rem)] sm:leading-[1.14]"
             >
               {heading.heading}
             </h1>
-            <p className="mt-4 text-[0.9375rem] leading-[1.7] text-[#585249] sm:text-[1.0625rem]">
+            <p className="mt-3 text-[0.875rem] leading-[1.62] text-[#585249] sm:mt-4 sm:text-[1.0625rem] sm:leading-[1.7]">
               {heading.description}
             </p>
           </div>
         </FadeIn>
 
         {/* Clean uniform blog cards: image, title, short intro, date, Read More */}
-        <div className="mt-10 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-7 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
           {posts.map((post, index) => (
             <FadeIn key={post.id} delayMs={(index % 3) * 50} className="h-full">
-              <article className="flex h-full flex-col overflow-hidden rounded-[22px] border border-[#e3dcd0] bg-[#ffffff] p-3.5 transition-colors duration-200 hover:border-[#c9beac]">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[16px] bg-[#eae3d7]">
+              <article className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[#e3dcd0] bg-[#ffffff] p-3 transition-colors duration-200 hover:border-[#c9beac] sm:rounded-[22px] sm:p-3.5">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[13px] bg-[#eae3d7] sm:rounded-[16px]">
                   <Image
                     src={post.image.src}
                     alt={post.image.alt}
@@ -83,24 +83,24 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col px-1.5 pt-4 pb-1.5">
-                  <p className="text-[0.8125rem] text-[#686157]">
+                <div className="flex flex-1 flex-col px-1 pt-3 pb-1 sm:px-1.5 sm:pt-4 sm:pb-1.5">
+                  <p className="text-[0.75rem] text-[#686157] sm:text-[0.8125rem]">
                     {post.publishedDate}
                   </p>
 
-                  <h2 className="kavis-font-serif mt-2 text-[1.25rem] font-medium leading-[1.3] text-[#1e1d1a] sm:text-[1.375rem]">
+                  <h2 className="kavis-font-serif mt-1.5 text-[1.15rem] font-medium leading-[1.3] text-[#1e1d1a] sm:mt-2 sm:text-[1.375rem]">
                     {post.title}
                   </h2>
 
-                  <p className="mt-2.5 text-[0.9375rem] leading-[1.64] text-[#585249]">
+                  <p className="mt-2 text-[0.84rem] leading-[1.58] text-[#585249] sm:mt-2.5 sm:text-[0.9375rem] sm:leading-[1.64]">
                     {post.excerpt}
                   </p>
 
-                  <div className="mt-auto pt-6">
+                  <div className="mt-auto pt-4 sm:pt-6">
                     <button
                       type="button"
                       onClick={(e) => openPost(post, e.currentTarget)}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#2b2925] bg-transparent px-5 py-2.5 text-[0.875rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#1e1d1a] hover:text-[#fbfaf6]"
+                      className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full border border-[#2b2925] bg-transparent px-5 py-2 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#1e1d1a] hover:text-[#fbfaf6] sm:min-h-[44px] sm:py-2.5 sm:text-[0.875rem]"
                     >
                       Read More
                     </button>

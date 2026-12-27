@@ -10,8 +10,8 @@ interface WebsiteFooterProps {
 export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
   return (
     <footer className="bg-[#1c1b19] text-[#f1ede5]">
-      <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
-        <div className="grid grid-cols-1 gap-10 border-b border-[#33312d] pb-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
+        <div className="grid grid-cols-1 gap-7 border-b border-[#33312d] pb-8 sm:grid-cols-2 sm:gap-10 sm:pb-12 lg:grid-cols-12 lg:gap-8">
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-4">
             <Link href="/" className="inline-flex items-center gap-2.5 text-[#f1ede5]">
