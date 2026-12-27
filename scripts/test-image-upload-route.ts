@@ -199,7 +199,9 @@ async function run() {
     assert.equal(json.data.destination, "hero");
     assert.deepEqual(state.rateCalls, ["admin-1"]);
     assert.equal(state.uploadCalls.length, 1);
-    const call = state.uploadCalls[0] as any;
+    const call = state.uploadCalls[0] as
+      | { destination: string; declaredMimeType: string; originalName: string; buffer: Buffer }
+      | undefined;
     assert.equal(call.destination, "hero");
     assert.equal(call.declaredMimeType, "image/png");
     assert.equal(call.originalName, "a.png");
