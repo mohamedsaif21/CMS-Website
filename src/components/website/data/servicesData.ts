@@ -1,9 +1,10 @@
-import heroKitchen from "../assets/hero-kitchen.jpg";
-import projectHarbor from "../assets/project-harbor.jpg";
-import serviceKitchenBath from "../assets/service-kitchen-bath.jpg";
-import serviceNewBuild from "../assets/service-new-build.jpg";
-import serviceRenovation from "../assets/service-renovation.jpg";
 import type { ServiceItem } from "../types/cms";
+
+const heroKitchen = "/assets/hero-kitchen.jpg";
+const projectHarbor = "/assets/project-harbor.jpg";
+const serviceKitchenBath = "/assets/service-kitchen-bath.jpg";
+const serviceNewBuild = "/assets/service-new-build.jpg";
+const serviceRenovation = "/assets/service-renovation.jpg";
 
 /**
  * Independent Services collection (`servicesData`).

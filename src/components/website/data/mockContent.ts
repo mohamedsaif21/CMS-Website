@@ -1,16 +1,17 @@
-import heroKitchen from "../assets/hero-kitchen.jpg";
-import heroResidence from "../assets/hero-residence.jpg";
-import projectCourtyard from "../assets/project-courtyard.jpg";
-import projectHarbor from "../assets/project-harbor.jpg";
-import projectRidge from "../assets/project-ridge.jpg";
-import serviceKitchenBath from "../assets/service-kitchen-bath.jpg";
-import serviceNewBuild from "../assets/service-new-build.jpg";
-import serviceRenovation from "../assets/service-renovation.jpg";
-import beforePlaceholder from "../assets/before-placeholder.jpg";
-import afterPlaceholder from "../assets/after-placeholder.jpg";
 import { projectsData } from "./projectsData";
 import { servicesData } from "./servicesData";
 import type { WebsiteContent } from "../types/cms";
+
+const heroKitchen = "/assets/hero-kitchen.jpg";
+const heroResidence = "/assets/hero-residence.jpg";
+const projectCourtyard = "/assets/project-courtyard.jpg";
+const projectHarbor = "/assets/project-harbor.jpg";
+const projectRidge = "/assets/project-ridge.jpg";
+const serviceKitchenBath = "/assets/service-kitchen-bath.jpg";
+const serviceNewBuild = "/assets/service-new-build.jpg";
+const serviceRenovation = "/assets/service-renovation.jpg";
+const beforePlaceholder = "/assets/before-placeholder.jpg";
+const afterPlaceholder = "/assets/after-placeholder.jpg";
 
 /**
  * Centralized CMS-ready local mock data.

@@ -2,7 +2,7 @@ import type { StaticImageData } from "next/image";
 
 /**
  * CMS-ready media reference.
- * Local static imports are used in mock mode; remote URL strings are supported
+ * Public asset paths are used in mock mode; remote URL strings are supported
  * once the backend and Admin CMS contract is finalized.
  */
 export interface MediaAsset {
