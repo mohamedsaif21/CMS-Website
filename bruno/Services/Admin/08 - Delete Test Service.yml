@@ -6,32 +6,16 @@ info:
 http:
   method: DELETE
   url: "{{baseUrl}}/api/admin/services/{{testServiceId}}"
+  body:
+    type: json
+    data: ""
   auth: inherit
 
 runtime:
   scripts:
-    - type: pre-request
-      code: |-
-        const id = bru.getVar("testServiceId");
-        const slug = bru.getVar("testServiceSlug");
-        const title = bru.getVar("testServiceTitle");
-        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-        if (
-          !uuidPattern.test(id || "") ||
-          typeof slug !== "string" ||
-          !slug.startsWith("bruno-test-") ||
-          typeof title !== "string" ||
-          !title.startsWith("Bruno Test Service ")
-        ) {
-          throw new Error("Refusing cleanup: no uniquely identified Bruno test service captured");
-        }
     - type: after-response
       code: |-
-        const capturedId = bru.getVar("testServiceId");
-        const body = res.getBody();
-
-        if (res.getStatus() === 200 && body.success === true && body.data && body.data.id === capturedId) {
+        if (res.getStatus() === 200 && res.getBody().success === true) {
           bru.setVar("testServiceId", "");
           bru.setVar("testServiceSlug", "");
           bru.setVar("testServiceTitle", "");

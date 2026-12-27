@@ -5,7 +5,18 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/admin/services?page=1&pageSize=50&sortBy=sortOrder&sortDir=asc"
+  url: "{{baseUrl}}/api/admin/services"
+  body:
+    type: json
+    data: |-
+      {
+        "page": 1,
+        "pageSize": 10,
+        "total": 5,
+        "totalPages": 1,
+        "hasNextPage": false,
+        "hasPreviousPage": false
+      }
   auth: inherit
 
 runtime:

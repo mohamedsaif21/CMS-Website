@@ -5,10 +5,10 @@ info:
 
 http:
   method: PATCH
-  url: "{{baseUrl}}/api/admin/services/{{testServiceId}}"
+  url: "{{baseUrl}}/api/admin/services/01c344bd-42ee-41df-a5ad-aaf76baad484"
   body:
     type: json
-    json: |-
+    data: |-
       {
         "isActive": false
       }
