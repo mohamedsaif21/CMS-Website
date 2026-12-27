@@ -8,19 +8,12 @@ import { ServicesSection } from "@/components/website/ServicesSection";
 import { TrustedPartnersStrip } from "@/components/website/TrustedPartnersStrip";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { WebsiteHeader } from "@/components/website/WebsiteHeader";
-import projectRidge from "@/components/website/assets/project-ridge.jpg";
 
 export default async function HomePage() {
   const content = await getWebsiteContent();
 
-  // Unique landscape renovation photographs only (zero duplicates, zero text overlays)
-  const galleryImages = [
-    ...content.projects.map((project) => project.image),
-    {
-      src: projectRidge,
-      alt: "Stone and timber residential renovation surrounded by trees in warm afternoon light",
-    },
-  ];
+  // Five unique landscape photographs exclusively from `projectsData` (zero overlap with Services)
+  const galleryImages = content.projects.map((project) => project.image);
 
   return (
     <div className="flex min-h-screen flex-col">

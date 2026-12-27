@@ -57,7 +57,7 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className="relative aspect-[16/10] w-full select-none touch-none"
+      className="relative aspect-[5/4] w-full select-none touch-none sm:aspect-[4/3]"
     >
       {/* Rounded clipped image stack (exact matching dimensions) */}
       <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-[#1e1d1a]">
@@ -67,7 +67,10 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
           alt={comparison.afterImage.alt}
           fill
           sizes="(max-width: 1024px) 100vw, 58vw"
-          className="pointer-events-none object-cover object-center"
+          className="pointer-events-none object-cover"
+          style={{
+            objectPosition: comparison.afterImage.objectPosition ?? "50% 96%",
+          }}
           draggable={false}
         />
 
@@ -81,7 +84,10 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
             alt={comparison.beforeImage.alt}
             fill
             sizes="(max-width: 1024px) 100vw, 58vw"
-            className="object-cover object-center"
+            className="object-cover"
+            style={{
+              objectPosition: comparison.beforeImage.objectPosition ?? "50% 100%",
+            }}
             draggable={false}
           />
         </div>

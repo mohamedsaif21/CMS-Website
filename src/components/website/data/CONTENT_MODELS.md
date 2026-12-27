@@ -22,13 +22,14 @@ This document outlines the centralized CMS-ready content structures used across 
 - `projectTitle`, `category`, `description`, `beforeLabel`, `afterLabel`, `beforeImage`, `afterImage`, `note?`.
 - Supply matched landscape photos (`16:10` recommended) of the same renovation project.
 
-## Services (`ServiceItem[]`)
-- **Exactly 5 services:** `Home Renovation`, `Bathroom Renovation`, `Kitchen Renovation`, `Waterproofing`, `Full House Renovation`.
+## Services (`servicesData.ts` — `ServiceItem[]`)
+- Independent collection preserving the 5 original service images and paths untouched: `Home Renovation`, `Bathroom Renovation`, `Kitchen Renovation`, `Waterproofing`, `Full House Renovation`.
 - Fields: `id`, `slug`, `category`, `badgeLabel`, `title`, `shortDescription`, `fullDescription`, `image`, `serviceInfo[]`, `deliverables[]`, `ctaLabel` (`"View Service"`).
 
-## Projects (`ProjectItem[]`)
+## Projects (`projectsData.ts` — `ProjectItem[]`)
+- Independent collection with 5 completely unique photographs (zero shared image paths with `servicesData.ts`).
 - Categories: `"All"` plus the exact 5 service categories.
-- Fields: `id`, `slug`, `title`, `category`, `location`, `scopeSummary`, `description`, `highlights[]`, `image` (`16:10` landscape recommended), optional `area?`, `duration?`.
+- Fields: `id`, `slug`, `title`, `category`, `location`, `scopeSummary`, `description`, `highlights[]`, `image` (`16:9` / `16:10` landscape recommended), optional `area?`, `duration?`.
 
 ## Blogs (`BlogPostPreview[]`)
 - Fields: `id`, `slug`, `title`, `category`, `publishedDate`, `excerpt`, `bodyParagraphs[]`, `image`, `featured?`, `isDemoContent?`.
