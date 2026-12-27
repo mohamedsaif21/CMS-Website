@@ -1,15 +1,17 @@
 ﻿import assert from "node:assert/strict";
 
 import sharp from "sharp";
+import { NextResponse } from "next/server";
 
 import { handleAdminImageUpload } from "../src/app/api/admin/images/upload/handler";
+import type { NormalizedUploadResult, UploadImageInput } from "../src/lib/media/upload-core.impl";
 
 type MockState = {
-  auth: { admin: { id: string } | null; error: Response | null };
+  auth: { admin: { id: string } | null; error: NextResponse | null };
   rate: { allowed: boolean; retryAfter: number; attempts: number };
   rateCalls: string[];
   uploadCalls: unknown[];
-  uploadResult?: unknown;
+  uploadResult?: NormalizedUploadResult;
   uploadThrow?: unknown;
 };
 
@@ -32,7 +34,7 @@ function reset() {
 const deps = {
   requireApiAdmin: async () => state.auth,
   consumeRateLimit: async (adminId: string) => { state.rateCalls.push(adminId); return state.rate; },
-  uploadImage: async (input: unknown) => {
+  uploadImage: async (input: UploadImageInput): Promise<NormalizedUploadResult> => {
     state.uploadCalls.push(input);
     if (state.uploadThrow) throw state.uploadThrow;
     return state.uploadResult ?? {
@@ -89,7 +91,7 @@ async function run() {
   const png = await makePng();
 
   await test("rejects unauthenticated request", async () => {
-    state.auth = { admin: null, error: new Response(JSON.stringify({ success: false, message: "Authentication required" }), { status: 401, headers: { "Content-Type": "application/json" } }) };
+    state.auth = { admin: null, error: NextResponse.json({ success: false, message: "Authentication required" }, { status: 401 }) };
     const req = new Request("http://localhost/api/admin/images/upload", { method: "POST", body: png as unknown as BodyInit });
     const res = await handleAdminImageUpload(req, deps);
     assert.equal(res.status, 401);
@@ -163,7 +165,7 @@ async function run() {
       { name: "destination", value: "_testing" },
       { name: "file", filename: "a.png", contentType: "image/png", value: png },
     ]);
-    const res = await handleAdminImageUpload(new Request("http://localhost/api/admin/images/upload", { method: "POST", headers: { "content-type": contentType } }), deps);
+    const res = await handleAdminImageUpload(new Request("http://localhost/api/admin/images/upload", { method: "POST", headers: { "content-type": contentType }, body: body as unknown as BodyInit }), deps);
     const json = await res.json();
     assert.equal(res.status, 400);
     assert.equal(json.code, "INVALID_DESTINATION");
@@ -191,7 +193,7 @@ async function run() {
       { name: "destination", value: "hero" },
       { name: "file", filename: "a.png", contentType: "image/png", value: png },
     ]);
-    const res = await handleAdminImageUpload(new Request("http://localhost/api/admin/images/upload", { method: "POST", headers: { "content-type": contentType, origin: "http://localhost" } }), deps);
+    const res = await handleAdminImageUpload(new Request("http://localhost/api/admin/images/upload", { method: "POST", headers: { "content-type": contentType, origin: "http://localhost" }, body: body as unknown as BodyInit }), deps);
     const json = await res.json();
     assert.equal(res.status, 201);
     assert.equal(json.success, true);
@@ -202,6 +204,7 @@ async function run() {
     const call = state.uploadCalls[0] as
       | { destination: string; declaredMimeType: string; originalName: string; buffer: Buffer }
       | undefined;
+    assert.ok(call);
     assert.equal(call.destination, "hero");
     assert.equal(call.declaredMimeType, "image/png");
     assert.equal(call.originalName, "a.png");
