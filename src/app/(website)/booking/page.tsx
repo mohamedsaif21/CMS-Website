@@ -17,9 +17,9 @@ export default async function BookingPage() {
     <div className="flex min-h-screen flex-col">
       <WebsiteHeader site={content.site} navigation={content.navigation} />
 
-      <main id="main-content" className="flex-1 bg-[var(--kavis-bg-muted)] px-4 py-8 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-6 max-w-2xl sm:mb-10">
+      <main id="main-content" className="kavis-section flex-1 bg-[var(--kavis-bg-muted)]">
+        <div className="kavis-container">
+          <div className="mb-[var(--kavis-heading-gap)] max-w-2xl">
             <p className="kavis-eyebrow mb-2 sm:mb-3">{content.booking.eyebrow}</p>
             <h1 className="kavis-h2-section text-[var(--kavis-ink)]">
               {content.booking.heading}

@@ -42,19 +42,19 @@
   --kavis-status-success-border: #C7DFCE;
 
   /* Scoped Responsive Typography Tokens */
-  --kavis-text-hero: clamp(2.25rem, 4.2vw, 3.75rem);
+  --kavis-text-hero: clamp(2.25rem, 1.65rem + 2.35vw, 3.75rem);
   --kavis-leading-hero: 1.1;
   --kavis-tracking-hero: -0.02em;
 
-  --kavis-text-h2: clamp(1.75rem, 2.8vw, 2.5rem);
+  --kavis-text-h2: clamp(1.75rem, 1.45rem + 1.25vw, 2.5rem);
   --kavis-leading-h2: 1.18;
   --kavis-tracking-h2: -0.015em;
 
-  --kavis-text-h3: clamp(1.25rem, 1.5vw, 1.5rem);
+  --kavis-text-h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
   --kavis-leading-h3: 1.26;
   --kavis-tracking-h3: -0.01em;
 
-  --kavis-text-body: clamp(0.9375rem, 1vw, 1rem);
+  --kavis-text-body: clamp(0.9375rem, 0.915rem + 0.1vw, 1rem);
   --kavis-leading-body: 1.65;
 
   --kavis-text-desc: 0.875rem;
@@ -63,8 +63,29 @@
   --kavis-text-btn: 0.875rem;
   --kavis-tracking-btn: 0.015em;
 
-  --kavis-text-eyebrow: clamp(0.6875rem, 0.75vw, 0.75rem);
+  --kavis-text-eyebrow: clamp(0.6875rem, 0.665rem + 0.1vw, 0.75rem);
   --kavis-tracking-eyebrow: 0.14em;
+
+  /* Scoped Responsive Layout & Spacing Tokens */
+  --kavis-container-max: 80rem;
+  --kavis-px: clamp(1rem, 0.35rem + 2.8vw, 3rem);
+  --kavis-section-py: clamp(3rem, 2.2rem + 3.6vw, 5.5rem);
+  --kavis-grid-gap: clamp(1rem, 0.7rem + 1.4vw, 2rem);
+  --kavis-heading-gap: clamp(1.25rem, 1.05rem + 0.9vw, 2rem);
+  --kavis-radius-card: clamp(0.75rem, 0.65rem + 0.3vw, 1rem);
+  --kavis-btn-min-h: 2.75rem;
+
+  /* Dedicated Scoped Footer Palette (Warm-Charcoal Architectural) */
+  --kavis-footer-bg: #252724;
+  --kavis-footer-cta-bg: #323530;
+  --kavis-footer-ink: #F5F1E8;
+  --kavis-footer-ink-secondary: #C6C7BF;
+  --kavis-footer-accent: #D4AF37;
+  --kavis-footer-accent-hover: color-mix(in srgb, var(--kavis-footer-accent) 82%, var(--kavis-footer-ink));
+  --kavis-footer-accent-tint: color-mix(in srgb, var(--kavis-footer-accent) 12%, transparent);
+  --kavis-footer-accent-border: color-mix(in srgb, var(--kavis-footer-accent) 32%, transparent);
+  --kavis-footer-border: #41443E;
+  --kavis-footer-copyright-bg: #1C1E1B;
 
   background-color: var(--kavis-bg);
   color: var(--kavis-ink);
@@ -123,7 +144,7 @@
 }
 
 .kavis-website footer :focus-visible {
-  outline: 2px solid var(--kavis-gold);
+  outline: 2px solid var(--kavis-footer-accent);
   outline-offset: 2px;
 }
 
@@ -200,6 +221,34 @@
   font-size: var(--kavis-text-btn);
   font-weight: 500;
   letter-spacing: var(--kavis-tracking-btn);
+}
+
+/* Standardized Scoped Layout Classes */
+.kavis-container {
+  width: 100%;
+  max-width: var(--kavis-container-max);
+  margin-inline: auto;
+  padding-inline: var(--kavis-px);
+}
+
+.kavis-section {
+  padding-block: var(--kavis-section-py);
+}
+
+.kavis-grid-gap {
+  gap: var(--kavis-grid-gap);
+}
+
+.kavis-heading-gap {
+  margin-top: var(--kavis-heading-gap);
+}
+
+.kavis-card-radius {
+  border-radius: var(--kavis-radius-card);
+}
+
+.kavis-btn {
+  min-height: var(--kavis-btn-min-h);
 }
 
 /* Consistent eyebrow label typography (11–12px) */
