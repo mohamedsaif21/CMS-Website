@@ -7,6 +7,13 @@ export {
   type MediaAssetAdvisoryLockClient,
 } from "./media-asset-lock";
 export {
+  MediaAttachmentError,
+  attachRegisteredMedia,
+  type AttachedRegisteredMedia,
+  type AttachRegisteredMediaInput,
+  type MediaAttachmentErrorCode,
+} from "./media-attachment-guard";
+export {
   MediaReferenceVerificationError,
   verifyMediaReferences,
   type MediaReferenceCounts,
