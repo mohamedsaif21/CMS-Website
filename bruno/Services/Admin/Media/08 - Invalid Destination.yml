@@ -11,8 +11,8 @@ http:
     data:
       - name: destination
         type: text
-        value: Text
-        contentType: unauthorized
+        value: unauthorized
+        contentType: Text
       - name: file
         type: file
         value:

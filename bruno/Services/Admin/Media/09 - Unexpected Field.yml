@@ -17,7 +17,7 @@ http:
         type: file
         value:
           - fixtures\media\valid.png
-        contentType: File
+        contentType: image/png
       - name: extraField
         type: text
         value: test
