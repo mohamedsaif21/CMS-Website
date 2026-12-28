@@ -135,7 +135,7 @@ export function PromoBanner({ banners }: PromoBannerProps) {
   return (
     <section
       aria-label="Promotional banners"
-      className="bg-[#fbfaf6] px-4 pb-10 sm:px-8 sm:pb-20 lg:px-10 lg:pb-24"
+      className="bg-[var(--kavis-bg)] px-4 pb-10 sm:px-8 sm:pb-20 lg:px-10 lg:pb-24"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
@@ -164,7 +164,7 @@ export function PromoBanner({ banners }: PromoBannerProps) {
               {banners.map((banner) => (
                 <article
                   key={banner.id}
-                  className="relative w-full shrink-0 snap-center overflow-hidden rounded-[20px] bg-[#22201c] sm:rounded-[30px]"
+                  className="relative w-full shrink-0 snap-center overflow-hidden rounded-[20px] bg-[var(--kavis-scrim)] sm:rounded-[30px]"
                 >
                   <Image
                     src={banner.image.src}
@@ -178,15 +178,15 @@ export function PromoBanner({ banners }: PromoBannerProps) {
 
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141310]/85 via-[#141310]/60 to-[#141310]/25"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--kavis-scrim)]/85 via-[var(--kavis-scrim)]/60 to-[var(--kavis-scrim)]/25"
                   />
 
                   <div className="relative z-10 flex min-h-[230px] flex-col items-start justify-center px-5 py-9 sm:min-h-[340px] sm:px-12 sm:py-14 lg:min-h-[380px] lg:px-16">
-                    <h2 className="kavis-font-serif max-w-xl text-[1.5rem] font-medium leading-[1.18] text-[#ffffff] sm:text-[clamp(1.875rem,3vw,2.6rem)]">
+                    <h2 className="kavis-h2-section max-w-xl text-[var(--kavis-surface)]">
                       {banner.heading}
                     </h2>
 
-                    <p className="mt-2.5 max-w-md text-[0.84rem] leading-[1.58] text-[#efeae1] sm:mt-3.5 sm:max-w-lg sm:text-[1rem] sm:leading-[1.68]">
+                    <p className="kavis-body mt-2.5 max-w-md text-[var(--kavis-ink-on-dark-muted)] sm:mt-3.5 sm:max-w-lg">
                       {banner.description}
                     </p>
 
@@ -194,7 +194,7 @@ export function PromoBanner({ banners }: PromoBannerProps) {
                       <Link
                         href={banner.ctaHref}
                         onClick={(e) => handleCtaClick(e, banner.ctaHref)}
-                        className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#ffffff] px-5 py-2 text-[0.84rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#efeae1] sm:min-h-[46px] sm:px-7 sm:py-2.5 sm:text-[0.875rem]"
+                        className="kavis-btn-text inline-flex min-h-[40px] items-center justify-center rounded-full bg-[var(--kavis-surface)] px-5 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-7 sm:py-2.5"
                       >
                         {banner.ctaLabel}
                       </Link>
@@ -221,14 +221,14 @@ export function PromoBanner({ banners }: PromoBannerProps) {
                       aria-selected={isSelected}
                       aria-label={`Show banner ${idx + 1}: ${banner.heading}`}
                       onClick={() => scrollToSlide(idx, true)}
-                      className="flex h-6 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e1d1a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf6] rounded-full"
+                      className="flex h-6 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kavis-navy)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kavis-bg)] rounded-full"
                     >
                       <span
                         aria-hidden="true"
                         className={`block h-2 rounded-full transition-all duration-300 ${
                           isSelected
-                            ? "w-7 bg-[#1e1d1a]"
-                            : "w-2 bg-[#c8bfb0] hover:bg-[#9c9385]"
+                            ? "w-7 bg-[var(--kavis-navy)]"
+                            : "w-2 bg-[var(--kavis-dot-inactive)] hover:bg-[var(--kavis-dot-inactive-hover)]"
                         }`}
                       />
                     </button>

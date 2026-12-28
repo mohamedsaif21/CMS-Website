@@ -9,6 +9,7 @@ import type { ServiceItem } from "./types/cms";
 
 interface ServicesSectionProps {
   services: ServiceItem[];
+  headingAs?: "h1" | "h2";
 }
 
 /**
@@ -18,7 +19,8 @@ interface ServicesSectionProps {
  * Renovation image, Service title, one short description, and View Service button.
  * Zero category badges and zero extra feature labels.
  */
-export function ServicesSection({ services }: ServicesSectionProps) {
+export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionProps) {
+  const HeadingTag = headingAs;
   const [activeService, setActiveService] = useState<ServiceItem | null>(null);
   const dialogTitleId = useId();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -62,12 +64,12 @@ export function ServicesSection({ services }: ServicesSectionProps) {
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
-          <h2
+          <HeadingTag
             id="services-heading"
-            className="kavis-font-serif text-[1.5rem] font-medium leading-[1.2] text-[var(--kavis-ink)] sm:text-[clamp(1.875rem,2.7vw,2.25rem)]"
+            className="kavis-h2-section text-[var(--kavis-ink)]"
           >
             Services
-          </h2>
+          </HeadingTag>
         </FadeIn>
 
         {/* Exactly 5 borderless image cards — image, title, short description, View Service ONLY */}
@@ -91,11 +93,11 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                 />
 
                 <div className="relative z-10 px-4 pt-8 pb-4 sm:px-6 sm:pt-10 sm:pb-6">
-                  <h3 className="kavis-font-serif text-[1.15rem] font-medium leading-[1.24] text-[var(--kavis-surface)] sm:text-[1.45rem]">
+                  <h3 className="kavis-h3-card text-[var(--kavis-surface)]">
                     {service.title}
                   </h3>
 
-                  <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-[1.52] text-[var(--kavis-ink-on-dark-muted)] sm:mt-2 sm:text-[0.875rem] sm:leading-[1.58]">
+                  <p className="kavis-desc mt-1.5 line-clamp-2 text-[var(--kavis-ink-on-dark-muted)] sm:mt-2">
                     {service.shortDescription}
                   </p>
 
@@ -103,7 +105,7 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                     <button
                       type="button"
                       onClick={(e) => openService(service, e.currentTarget)}
-                      className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[var(--kavis-surface)] px-4 py-2 text-[0.8125rem] font-medium text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-5 sm:py-2.5 sm:text-[0.875rem]"
+                      className="kavis-btn-text inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[var(--kavis-surface)] px-4 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-5 sm:py-2.5"
                     >
                       View Service
                     </button>
@@ -150,24 +152,24 @@ export function ServicesSection({ services }: ServicesSectionProps) {
             <div className="p-6 sm:p-8">
               <h3
                 id={dialogTitleId}
-                className="kavis-font-serif text-[1.75rem] font-medium leading-[1.2] text-[var(--kavis-ink)]"
+                className="kavis-h2-section text-[var(--kavis-ink)]"
               >
                 {activeService.title}
               </h3>
 
-              <p className="mt-4 text-[0.9375rem] leading-[1.7] text-[var(--kavis-ink-secondary)] sm:text-[1rem]">
+              <p className="kavis-body mt-4 text-[var(--kavis-ink-secondary)]">
                 {activeService.fullDescription}
               </p>
 
               <div className="mt-6 rounded-[18px] bg-[var(--kavis-bg-muted)] p-4 sm:p-5">
-                <h4 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[var(--kavis-ink)] uppercase">
+                <h4 className="kavis-eyebrow">
                   What Is Included
                 </h4>
                 <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {activeService.deliverables.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2 text-[0.9375rem] text-[var(--kavis-ink-secondary)]"
+                      className="kavis-body flex items-start gap-2 text-[var(--kavis-ink-secondary)]"
                     >
                       <span
                         aria-hidden="true"
@@ -183,14 +185,14 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                 <button
                   type="button"
                   onClick={closeService}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--kavis-border-strong)] px-6 py-2.5 text-[0.8125rem] font-medium text-[var(--kavis-ink)] transition-colors hover:border-[var(--kavis-ink)]"
+                  className="kavis-btn-text inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--kavis-border-strong)] px-6 py-2.5 text-[var(--kavis-ink)] transition-colors hover:border-[var(--kavis-ink)]"
                 >
                   Close
                 </button>
                 <Link
                   href={`/booking?service=${encodeURIComponent(activeService.category)}`}
                   onClick={() => setActiveService(null)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--kavis-navy)] px-6 py-2.5 text-[0.8125rem] font-medium text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)]"
+                  className="kavis-btn-text inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--kavis-navy)] px-6 py-2.5 text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)]"
                 >
                   Book Consultation
                 </Link>
