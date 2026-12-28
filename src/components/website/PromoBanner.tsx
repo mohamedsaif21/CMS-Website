@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FadeIn } from "./FadeIn";
 import type { PromoBannerItem } from "./types/cms";
 
@@ -11,17 +10,30 @@ interface PromoBannerProps {
   banners: PromoBannerItem[];
 }
 
+const AUTO_PLAY_INTERVAL_MS = 4500;
+
 /**
- * Manual horizontal two-poster promotional banner slider.
- * - Supports mobile finger swipe, desktop click-drag, left/right arrow controls,
- *   and small pagination dots.
- * - NO auto-play, NO continuous animation, NO whole-page horizontal overflow.
- * - Fully CMS-ready via `banners: PromoBannerItem[]`.
+ * Auto-playing & manually controllable horizontal promotional banner slider.
+ * - Centered pagination dots only (dark elongated pill for active, light-grey dot for inactive).
+ * - No left/right arrow buttons.
+ * - Cycles smoothly every 4.5s; pauses on hover, focus, drag, or touch, and resets timer after interaction.
+ * - Respects `prefers-reduced-motion: reduce` (no auto-rotation, instant slide change).
  */
 export function PromoBanner({ banners }: PromoBannerProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
   const dragStartRef = useRef<{ x: number; scrollLeft: number } | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [timerResetKey, setTimerResetKey] = useState(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setPrefersReducedMotion(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const syncActiveSlide = useCallback(() => {
     const el = trackRef.current;
@@ -37,18 +49,37 @@ export function PromoBanner({ banners }: PromoBannerProps) {
     return () => el.removeEventListener("scroll", syncActiveSlide);
   }, [syncActiveSlide]);
 
-  const scrollToSlide = (index: number) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const clamped = Math.max(0, Math.min(banners.length - 1, index));
-    el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
-    setActiveIndex(clamped);
-  };
+  const scrollToSlide = useCallback(
+    (index: number, resetTimer = false) => {
+      const el = trackRef.current;
+      if (!el || banners.length === 0) return;
+      const wrapped = ((index % banners.length) + banners.length) % banners.length;
+      el.scrollTo({
+        left: wrapped * el.clientWidth,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
+      setActiveIndex(wrapped);
+      if (resetTimer) {
+        setTimerResetKey((prev) => prev + 1);
+      }
+    },
+    [banners.length, prefersReducedMotion],
+  );
+
+  useEffect(() => {
+    if (banners.length <= 1 || isPaused || prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      const nextIndex = (activeIndex + 1) % banners.length;
+      scrollToSlide(nextIndex, false);
+    }, AUTO_PLAY_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [activeIndex, banners.length, isPaused, prefersReducedMotion, scrollToSlide, timerResetKey]);
 
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     const el = trackRef.current;
     if (!el || (event.target as HTMLElement).closest("a, button")) return;
     dragStartRef.current = { x: event.pageX, scrollLeft: el.scrollLeft };
+    setIsPaused(true);
   };
 
   const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
@@ -58,13 +89,34 @@ export function PromoBanner({ banners }: PromoBannerProps) {
     el.scrollLeft = dragStartRef.current.scrollLeft - delta;
   };
 
-  const handleMouseUpOrLeave = () => {
+  const handleMouseUp = () => {
     if (!dragStartRef.current) return;
     dragStartRef.current = null;
     const el = trackRef.current;
     if (!el || el.clientWidth === 0) return;
     const nearest = Math.round(el.scrollLeft / el.clientWidth);
-    scrollToSlide(nearest);
+    scrollToSlide(nearest, true);
+  };
+
+  const handleMouseLeave = () => {
+    if (dragStartRef.current) {
+      dragStartRef.current = null;
+      const el = trackRef.current;
+      if (el && el.clientWidth > 0) {
+        const nearest = Math.round(el.scrollLeft / el.clientWidth);
+        scrollToSlide(nearest, true);
+      }
+    }
+    setIsPaused(false);
+  };
+
+  const handleTouchStart = () => {
+    setIsPaused(true);
+  };
+
+  const handleTouchEnd = () => {
+    setTimerResetKey((prev) => prev + 1);
+    setIsPaused(false);
   };
 
   const handleCtaClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -87,18 +139,27 @@ export function PromoBanner({ banners }: PromoBannerProps) {
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
-          <div className="relative">
-            {/* Horizontal snap scroll track (confined inside this section only) */}
+          <div
+            className="relative"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={handleMouseLeave}
+            onFocus={() => setIsPaused(true)}
+            onBlur={() => setIsPaused(false)}
+          >
+            {/* Horizontal snap scroll track (exact full-width slides for clean alignment) */}
             <div
               ref={trackRef}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUpOrLeave}
-              onMouseLeave={handleMouseUpOrLeave}
+              onMouseUp={handleMouseUp}
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
               role="region"
               aria-roledescription="carousel"
               aria-label="Promotional offers"
-              className="kavis-no-scrollbar flex cursor-grab snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth active:cursor-grabbing"
+              className={`kavis-no-scrollbar flex cursor-grab snap-x snap-mandatory overflow-x-auto active:cursor-grabbing ${
+                prefersReducedMotion ? "" : "scroll-smooth"
+              }`}
             >
               {banners.map((banner) => (
                 <article
@@ -109,6 +170,7 @@ export function PromoBanner({ banners }: PromoBannerProps) {
                     src={banner.image.src}
                     alt={banner.image.alt}
                     fill
+                    unoptimized
                     sizes="(max-width: 1280px) 100vw, 1280px"
                     className="pointer-events-none object-cover object-center"
                     draggable={false}
@@ -142,54 +204,36 @@ export function PromoBanner({ banners }: PromoBannerProps) {
               ))}
             </div>
 
-            {/* Left / Right Manual Controls */}
+            {/* Centered Pagination Dots (no arrow buttons) */}
             {banners.length > 1 && (
-              <div className="mt-3.5 flex items-center justify-between gap-4 sm:mt-4">
-                <div
-                  className="flex items-center gap-2"
-                  role="tablist"
-                  aria-label="Choose promotional banner"
-                >
-                  {banners.map((banner, idx) => {
-                    const isSelected = idx === activeIndex;
-                    return (
-                      <button
-                        key={banner.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        aria-label={`Show banner ${idx + 1}: ${banner.heading}`}
-                        onClick={() => scrollToSlide(idx)}
-                        className={`h-2 rounded-full transition-all duration-200 ${
+              <div
+                className="mt-4 flex items-center justify-center gap-1.5 sm:mt-5"
+                role="tablist"
+                aria-label="Choose promotional banner"
+              >
+                {banners.map((banner, idx) => {
+                  const isSelected = idx === activeIndex;
+                  return (
+                    <button
+                      key={banner.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      aria-label={`Show banner ${idx + 1}: ${banner.heading}`}
+                      onClick={() => scrollToSlide(idx, true)}
+                      className="flex h-6 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e1d1a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf6] rounded-full"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`block h-2 rounded-full transition-all duration-300 ${
                           isSelected
-                            ? "w-6 bg-[#1e1d1a]"
-                            : "w-2 bg-[#c8bfb0] hover:bg-[#8e8577]"
+                            ? "w-7 bg-[#1e1d1a]"
+                            : "w-2 bg-[#c8bfb0] hover:bg-[#9c9385]"
                         }`}
                       />
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSlide(activeIndex - 1)}
-                    disabled={activeIndex === 0}
-                    aria-label="Previous promotional banner"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#cfc7ba] bg-[#ffffff] text-[#1e1d1a] transition-colors hover:border-[#1e1d1a] disabled:opacity-40 sm:h-10 sm:w-10"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSlide(activeIndex + 1)}
-                    disabled={activeIndex === banners.length - 1}
-                    aria-label="Next promotional banner"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#cfc7ba] bg-[#ffffff] text-[#1e1d1a] transition-colors hover:border-[#1e1d1a] disabled:opacity-40 sm:h-10 sm:w-10"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

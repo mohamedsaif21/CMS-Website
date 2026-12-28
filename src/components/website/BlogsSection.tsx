@@ -77,6 +77,7 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
                     src={post.image.src}
                     alt={post.image.alt}
                     fill
+                    unoptimized
                     priority={index < 3}
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover"
@@ -133,6 +134,7 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
                 src={activePost.image.src}
                 alt={activePost.image.alt}
                 fill
+                unoptimized
                 sizes="(max-width: 768px) 100vw, 672px"
                 className="object-cover"
               />

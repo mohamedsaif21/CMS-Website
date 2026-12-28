@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Poppins } from "next/font/google";
+import { Lora, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
 import "./website.css";
 
-const playfairDisplay = Playfair_Display({
+const lora = Lora({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export default function WebsiteLayout({ children }: { children: ReactNode }) {
   return (
     <div
-      className={`kavis-website ${playfairDisplay.variable} ${poppins.variable} flex min-h-full flex-1 flex-col`}
+      className={`kavis-website ${lora.variable} ${poppins.variable} flex min-h-full flex-1 flex-col`}
     >
       {children}
     </div>

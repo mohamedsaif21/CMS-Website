@@ -11,7 +11,12 @@ export interface MediaAsset {
   width?: number;
   height?: number;
   caption?: string;
+  aspectRatio?: string;
+  objectFit?: "cover" | "contain";
+  /** Desktop CSS object-position focal point (e.g. "50% 96%"). */
   objectPosition?: string;
+  /** Optional mobile CSS object-position focal point. */
+  mobileObjectPosition?: string;
 }
 
 export interface NavItem {
@@ -242,12 +247,23 @@ export interface PromoBannerItem {
   isDemoContent?: boolean;
 }
 
+export interface ClientItem {
+  id: string;
+  name: string;
+  /** Optional actual client logo image supplied via the CMS (rendered greyscale). */
+  logo?: MediaAsset;
+}
+
 export interface WebsiteContent {
   site: SiteSettings;
   navigation: NavItem[];
   hero: HeroContent;
   about: AboutContent;
-  clients: string[];
+  clientsHeading: {
+    heading: string;
+    description: string;
+  };
+  clients: ClientItem[];
   servicesHeading: {
     eyebrow: string;
     heading: string;

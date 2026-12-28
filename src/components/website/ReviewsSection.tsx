@@ -132,6 +132,7 @@ export function ReviewsSection({
                         src={item.avatar.src}
                         alt={item.avatar.alt}
                         fill
+                        unoptimized
                         sizes="48px"
                         className="object-cover"
                       />

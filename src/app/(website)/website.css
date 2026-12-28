@@ -34,12 +34,7 @@
   font-family: var(--font-kavis-serif), Georgia, Cambria, "Times New Roman", serif;
 }
 
-/* Smooth in-page anchor scrolling only when motion is allowed */
-@media (prefers-reduced-motion: no-preference) {
-  html:has(.kavis-website) {
-    scroll-behavior: smooth;
-  }
-}
+/* Controlled JavaScript rAF scrolling in WebsiteHeader handles smooth anchor motion */
 
 /* Offset anchor targets beneath the sticky header */
 .kavis-website section[id] {
@@ -60,6 +55,17 @@
 
 .kavis-no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Responsive focal-point utility driven by centralized websiteImages.ts */
+.kavis-img-focal {
+  object-position: var(--img-pos-mobile, 50% 50%);
+}
+
+@media (min-width: 640px) {
+  .kavis-img-focal {
+    object-position: var(--img-pos-desktop, 50% 50%);
+  }
 }
 
 /* Accessible focus outlines */

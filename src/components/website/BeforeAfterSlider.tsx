@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
+import { useCallback, useRef, useState, type ChangeEvent, type CSSProperties, type PointerEvent } from "react";
 import Image from "next/image";
 import { MoveHorizontal } from "lucide-react";
 import type { BeforeAfterComparison } from "./types/cms";
@@ -19,6 +19,8 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
+  const [beforeError, setBeforeError] = useState(false);
+  const [afterError, setAfterError] = useState(false);
 
   const updateFromClientX = useCallback((clientX: number) => {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -62,34 +64,64 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       {/* Rounded clipped image stack (exact matching dimensions) */}
       <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-[#1e1d1a]">
         {/* After Image (Full right base layer) */}
-        <Image
-          src={comparison.afterImage.src}
-          alt={comparison.afterImage.alt}
-          fill
-          sizes="(max-width: 1024px) 100vw, 58vw"
-          className="pointer-events-none object-cover"
-          style={{
-            objectPosition: comparison.afterImage.objectPosition ?? "50% 96%",
-          }}
-          draggable={false}
-        />
+        {afterError ? (
+          <div className="flex h-full w-full items-center justify-center bg-[#2c2a26] px-6 text-center text-sm text-[#e5dfd4]">
+            After image unavailable
+          </div>
+        ) : (
+          <Image
+            src={comparison.afterImage.src}
+            alt={comparison.afterImage.alt}
+            fill
+            unoptimized
+            onError={() => setAfterError(true)}
+            sizes="(max-width: 1024px) 100vw, 58vw"
+            className="kavis-img-focal pointer-events-none"
+            style={
+              {
+                objectFit: comparison.afterImage.objectFit ?? "cover",
+                "--img-pos-desktop": comparison.afterImage.objectPosition ?? "50% 98%",
+                "--img-pos-mobile":
+                  comparison.afterImage.mobileObjectPosition ??
+                  comparison.afterImage.objectPosition ??
+                  "50% 98%",
+              } as CSSProperties
+            }
+            draggable={false}
+          />
+        )}
 
         {/* Before Image (Full left layer clipped to exact divider percentage) */}
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden"
           style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         >
-          <Image
-            src={comparison.beforeImage.src}
-            alt={comparison.beforeImage.alt}
-            fill
-            sizes="(max-width: 1024px) 100vw, 58vw"
-            className="object-cover"
-            style={{
-              objectPosition: comparison.beforeImage.objectPosition ?? "50% 100%",
-            }}
-            draggable={false}
-          />
+          {beforeError ? (
+            <div className="flex h-full w-full items-center justify-center bg-[#3a3630] px-6 text-center text-sm text-[#e5dfd4]">
+              Before image unavailable
+            </div>
+          ) : (
+            <Image
+              src={comparison.beforeImage.src}
+              alt={comparison.beforeImage.alt}
+              fill
+              unoptimized
+              onError={() => setBeforeError(true)}
+              sizes="(max-width: 1024px) 100vw, 58vw"
+              className="kavis-img-focal"
+              style={
+                {
+                  objectFit: comparison.beforeImage.objectFit ?? "cover",
+                  "--img-pos-desktop": comparison.beforeImage.objectPosition ?? "50% 98%",
+                  "--img-pos-mobile":
+                    comparison.beforeImage.mobileObjectPosition ??
+                    comparison.beforeImage.objectPosition ??
+                    "50% 98%",
+                } as CSSProperties
+              }
+              draggable={false}
+            />
+          )}
         </div>
 
         {/* Simple BEFORE / AFTER Labels Inside Image */}

@@ -1,14 +1,10 @@
-import heroKitchen from "../assets/hero-kitchen.jpg";
-import projectHarbor from "../assets/project-harbor.jpg";
-import serviceKitchenBath from "../assets/service-kitchen-bath.jpg";
-import serviceNewBuild from "../assets/service-new-build.jpg";
-import serviceRenovation from "../assets/service-renovation.jpg";
+import { websiteImages } from "./websiteImages";
 import type { ServiceItem } from "../types/cms";
 
 /**
  * Independent Services collection (`servicesData`).
- * Preserves all five existing service images, paths, and mappings unchanged.
- * Do NOT reuse Projects gallery images inside this collection.
+ * Reads original 5 service images exclusively from `public/images/website/services/`.
+ * Do NOT share image paths with `projectsData.ts`.
  */
 export const servicesData: ServiceItem[] = [
   {
@@ -21,10 +17,7 @@ export const servicesData: ServiceItem[] = [
       "Update living rooms, bedrooms, floors, and layouts for better comfort, light, and everyday use.",
     fullDescription:
       "Our Home Renovation service improves the rooms you use most. Whether opening up a living area, updating old flooring, or refreshing walls and ceilings, we plan every change carefully around your home.",
-    image: {
-      src: serviceRenovation,
-      alt: "Renovated living room with stone fireplace, comfortable sofa, and natural light",
-    },
+    image: websiteImages.services.homeRenovation,
     serviceInfo: [
       { iconKey: "home", label: "Living Spaces" },
       { iconKey: "layers", label: "Floors & Walls" },
@@ -48,10 +41,7 @@ export const servicesData: ServiceItem[] = [
       "Build a clean, watertight bathroom with durable tiles, practical storage, and modern fixtures.",
     fullDescription:
       "Good bathroom renovation starts underneath the tiles. We prepare walls and floors properly, install waterproofing to stop leaks, and finish with neat tiling, vanities, and shower glass.",
-    image: {
-      src: serviceKitchenBath,
-      alt: "Renovated bathroom with stone walls, vessel sink, mirror, and black faucet",
-    },
+    image: websiteImages.services.bathroomRenovation,
     serviceInfo: [
       { iconKey: "droplets", label: "Watertight Prep" },
       { iconKey: "layers", label: "Tiles & Vanity" },
@@ -72,13 +62,10 @@ export const servicesData: ServiceItem[] = [
     badgeLabel: "Culinary Space",
     title: "Kitchen Renovation",
     shortDescription:
-      "Create a bright, well-organized kitchen with sturdy cabinets, stone counters, and easy workflow.",
+      "Create a bright, well-organized kitchen with sturdy cabinets, stone counters, and an easy workflow.",
     fullDescription:
       "We turn dated kitchens into practical spaces made for daily cooking. From smart cabinet layouts and islands to durable countertops and clean finishes, every part is built for regular family life.",
-    image: {
-      src: heroKitchen,
-      alt: "Bright renovated kitchen with wooden island, white cabinets, and pendant lights",
-    },
+    image: websiteImages.services.kitchenRenovation,
     serviceInfo: [
       { iconKey: "layers", label: "Cabinets & Island" },
       { iconKey: "wrench", label: "Stone Counters" },
@@ -99,13 +86,10 @@ export const servicesData: ServiceItem[] = [
     badgeLabel: "Leak Protection",
     title: "Waterproofing",
     shortDescription:
-      "Protect roofs, balconies, terraces, bathrooms, and exterior walls from leaks and damp damage.",
+      "Protect roofs, balconies, terraces, bathrooms, and exterior walls from leaks and moisture damage.",
     fullDescription:
       "Water damage weakens structures and ruins interior finishes over time. We inspect where water enters, repair surface cracks, apply durable waterproof coatings or sheets, and check drainage paths.",
-    image: {
-      src: serviceNewBuild,
-      alt: "Protected concrete home base, sealed stone terrace edge, and neat exterior flashing",
-    },
+    image: websiteImages.services.waterproofing,
     serviceInfo: [
       { iconKey: "droplets", label: "Leak Sealing" },
       { iconKey: "shield", label: "Moisture Guard" },
@@ -128,11 +112,8 @@ export const servicesData: ServiceItem[] = [
     shortDescription:
       "Complete home upgrades covering living spaces, kitchen, bathrooms, floors, and waterproofing together.",
     fullDescription:
-      "When an entire home needs renewal, we manage every stage under one coordinated team. This keeps the look, quality, and schedule consistent across every room from start to finish.",
-    image: {
-      src: projectHarbor,
-      alt: "Bright full house renovation with pale wooden floors and open garden view",
-    },
+      "When an entire home needs a full upgrade, we manage every stage with one coordinated team. This keeps the look, quality, and schedule consistent across every room from start to finish.",
+    image: websiteImages.services.fullHouseRenovation,
     serviceInfo: [
       { iconKey: "home", label: "Whole Home" },
       { iconKey: "layers", label: "Kitchen & Bath" },
