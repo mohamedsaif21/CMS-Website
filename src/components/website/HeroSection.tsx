@@ -17,9 +17,9 @@ export function HeroSection({ content }: HeroSectionProps) {
     <section
       id="home"
       aria-labelledby="hero-heading"
-      className="bg-[#f4f0e8] px-3 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-14 lg:px-8 lg:pt-6 lg:pb-16"
+      className="bg-[var(--kavis-bg-muted)] px-3 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-14 lg:px-8 lg:pt-6 lg:pb-16"
     >
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[20px] border border-[#ddd5c7] bg-[#22201c] sm:rounded-[32px]">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[20px] border border-[var(--kavis-border)] bg-[var(--kavis-scrim)] sm:rounded-[32px]">
         {/* Full-cover architectural photography */}
         <Image
           src={content.backgroundImage.src}
@@ -34,31 +34,31 @@ export function HeroSection({ content }: HeroSectionProps) {
         {/* Subtle dark gradient overlay for crisp left-side text readability */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141310]/85 via-[#141310]/55 to-[#141310]/15 sm:from-[#141310]/80 sm:via-[#141310]/45 sm:to-transparent"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--kavis-scrim)]/85 via-[var(--kavis-scrim)]/55 to-[var(--kavis-scrim)]/15 sm:from-[var(--kavis-scrim)]/80 sm:via-[var(--kavis-scrim)]/45 sm:to-transparent"
         />
 
         {/* Vertically centered left-aligned hero content */}
         <div className="relative z-10 flex min-h-[290px] items-center px-5 py-10 sm:min-h-[480px] sm:px-12 sm:py-20 lg:min-h-[540px] lg:px-16">
           <div className="max-w-xl">
-            <p className="text-[0.75rem] font-medium tracking-[0.04em] text-[#ece7de] sm:text-[0.875rem]">
+            <p className="kavis-desc font-medium tracking-[0.04em] text-[var(--kavis-ink-on-dark-muted)]">
               {content.categoryLabel}
             </p>
 
             <h1
               id="hero-heading"
-              className="kavis-font-serif mt-2 text-[1.85rem] font-semibold leading-[1.1] tracking-[-0.015em] text-[#ffffff] text-balance sm:mt-3 sm:text-[clamp(2.5rem,4.6vw,3.75rem)] sm:leading-[1.08]"
+              className="kavis-h1-hero mt-2 text-[var(--kavis-surface)] sm:mt-3"
             >
               {content.headline}
             </h1>
 
-            <p className="mt-3 max-w-lg text-[0.84rem] leading-[1.6] text-[#efeae1] sm:mt-5 sm:text-[1.0625rem] sm:leading-[1.68]">
+            <p className="kavis-body mt-3 max-w-lg text-[var(--kavis-ink-on-dark-muted)] sm:mt-5">
               {content.subheadline}
             </p>
 
             <div className="mt-5 sm:mt-8">
               <Link
                 href={content.primaryCta.href}
-                className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-[#5c614c] px-6 py-2.5 text-[0.84rem] font-medium text-[#f9f7f2] transition-colors duration-200 hover:bg-[#494e3c] sm:min-h-[48px] sm:px-8 sm:py-3 sm:text-[0.9375rem]"
+                className="kavis-btn-text inline-flex min-h-[42px] items-center justify-center rounded-full bg-[var(--kavis-gold)] px-6 py-2.5 text-[var(--kavis-navy)] transition-colors duration-200 hover:bg-[var(--kavis-gold-hover)] sm:min-h-[48px] sm:px-8 sm:py-3"
               >
                 {content.primaryCta.label}
               </Link>

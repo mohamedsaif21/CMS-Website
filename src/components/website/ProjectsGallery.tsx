@@ -8,6 +8,7 @@ import type { MediaAsset } from "./types/cms";
 
 interface ProjectsGalleryProps {
   images: MediaAsset[];
+  headingAs?: "h1" | "h2";
 }
 
 /**
@@ -15,7 +16,8 @@ interface ProjectsGalleryProps {
  * Zero descriptions, zero locations, zero stats, zero badges, zero buttons.
  * Clicking any photo opens a simple photo-only lightbox for clear viewing.
  */
-export function ProjectsGallery({ images }: ProjectsGalleryProps) {
+export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryProps) {
+  const HeadingTag = headingAs;
   const [selectedImage, setSelectedImage] = useState<MediaAsset | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
@@ -53,16 +55,16 @@ export function ProjectsGallery({ images }: ProjectsGalleryProps) {
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="bg-[#fbfaf6] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="bg-[var(--kavis-bg)] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
-          <h2
+          <HeadingTag
             id="projects-heading"
-            className="kavis-font-serif text-[1.5rem] font-medium leading-[1.2] text-[#1e1d1a] sm:text-[clamp(1.875rem,2.7vw,2.25rem)]"
+            className="kavis-h2-section text-[var(--kavis-ink)]"
           >
             Projects
-          </h2>
+          </HeadingTag>
         </FadeIn>
 
         {/* Responsive landscape image-only gallery: 1-col mobile, 2-col tablet, 3x3 desktop */}
@@ -73,7 +75,7 @@ export function ProjectsGallery({ images }: ProjectsGalleryProps) {
                 type="button"
                 onClick={(e) => openPhoto(image, e.currentTarget)}
                 aria-label={`View larger image: ${image.alt}`}
-                className="relative block aspect-[16/10] w-full overflow-hidden rounded-[16px] bg-[#eae3d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8e6d51] sm:rounded-[20px]"
+                className="relative block aspect-[16/10] w-full overflow-hidden rounded-[16px] bg-[var(--kavis-bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-navy)] sm:rounded-[20px]"
               >
                 <Image
                   src={image.src}
@@ -95,7 +97,7 @@ export function ProjectsGallery({ images }: ProjectsGalleryProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Project photograph preview"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141311]/85 p-4 sm:p-8"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--kavis-scrim)]/85 p-4 sm:p-8"
           onClick={(e) => {
             if (e.target === e.currentTarget) closePhoto();
           }}
@@ -105,12 +107,12 @@ export function ProjectsGallery({ images }: ProjectsGalleryProps) {
             type="button"
             onClick={closePhoto}
             aria-label="Close photograph preview"
-            className="absolute top-4 right-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#fbfaf6] text-[#1e1d1a] transition-colors hover:bg-[#ffffff]"
+            className="absolute top-4 right-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--kavis-bg)] text-[var(--kavis-ink)] transition-colors hover:bg-[var(--kavis-surface)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          <div className="relative aspect-[16/10] w-full max-w-5xl overflow-hidden rounded-[20px] bg-[#1e1d1a]">
+          <div className="relative aspect-[16/10] w-full max-w-5xl overflow-hidden rounded-[20px] bg-[var(--kavis-scrim)]">
             <Image
               src={selectedImage.src}
               alt={selectedImage.alt}
