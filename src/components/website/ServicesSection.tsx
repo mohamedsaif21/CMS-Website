@@ -79,6 +79,7 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                   src={service.image.src}
                   alt={service.image.alt}
                   fill
+                  unoptimized
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="object-cover"
                 />
@@ -131,6 +132,7 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                 src={activeService.image.src}
                 alt={activeService.image.alt}
                 fill
+                unoptimized
                 sizes="(max-width: 768px) 100vw, 672px"
                 className="object-cover"
               />

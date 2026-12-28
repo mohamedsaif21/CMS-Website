@@ -1,5 +1,11 @@
+"use client";
+
+import Image from "next/image";
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, type MouseEvent } from "react";
+import { ArrowRight, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
+import { websiteImages } from "./data/websiteImages";
 import type { FooterContent, SiteSettings } from "./types/cms";
 
 interface WebsiteFooterProps {
@@ -7,62 +13,216 @@ interface WebsiteFooterProps {
   footer: FooterContent;
 }
 
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isHomeRoute = pathname === "/";
+  const scrollRafRef = useRef<number | null>(null);
+
+  const cancelScrollAnim = useCallback(() => {
+    if (scrollRafRef.current !== null) {
+      window.cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("wheel", cancelScrollAnim, { passive: true });
+    window.addEventListener("touchstart", cancelScrollAnim, { passive: true });
+    return () => {
+      cancelScrollAnim();
+      window.removeEventListener("wheel", cancelScrollAnim);
+      window.removeEventListener("touchstart", cancelScrollAnim);
+    };
+  }, [cancelScrollAnim]);
+
+  const smoothScrollToSection = useCallback(
+    (targetId: string) => {
+      cancelScrollAnim();
+
+      const header = document.querySelector("header");
+      const headerOffset = (header ? Math.min(header.getBoundingClientRect().height, 84) : 72) + 8;
+      let targetY = 0;
+
+      if (targetId !== "home") {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        targetY = Math.max(0, window.scrollY + rect.top - headerOffset);
+      }
+
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      if (prefersReducedMotion) {
+        window.scrollTo({ top: targetY, behavior: "instant" });
+        return;
+      }
+
+      const startY = window.scrollY;
+      const distance = targetY - startY;
+      if (Math.abs(distance) < 4) return;
+
+      const duration = Math.min(520, Math.max(350, Math.abs(distance) * 0.14));
+      let startTime: number | null = null;
+
+      const step = (timestamp: number) => {
+        if (startTime === null) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        const eased = easeInOutCubic(progress);
+
+        window.scrollTo({ top: startY + distance * eased, behavior: "instant" });
+
+        if (progress < 1) {
+          scrollRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          scrollRafRef.current = null;
+        }
+      };
+
+      scrollRafRef.current = window.requestAnimationFrame(step);
+    },
+    [cancelScrollAnim],
+  );
+
+  const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (!href.startsWith("/#")) return;
+    event.preventDefault();
+    const targetId = href.slice(2);
+    if (isHomeRoute) {
+      smoothScrollToSection(targetId);
+    } else {
+      router.push(href);
+    }
+  };
+
+  const realSocialLinks = site.socialLinks.filter((s) =>
+    /^https?:\/\//i.test(s.href),
+  );
+
   return (
-    <footer className="bg-[#1c1b19] text-[#f1ede5]">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
-        <div className="grid grid-cols-1 gap-7 border-b border-[#33312d] pb-8 sm:grid-cols-2 sm:gap-10 sm:pb-12 lg:grid-cols-12 lg:gap-8">
-          {/* Brand Column */}
-          <div className="sm:col-span-2 lg:col-span-4">
-            <Link href="/" className="inline-flex items-center gap-2.5 text-[#f1ede5]">
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 items-center justify-center rounded-md border border-[#4a4640] bg-[#262421]"
+    <footer className="relative overflow-hidden bg-[#040241] text-[#eef0f8]">
+      {/* Subtle architectural blueprint grid texture */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(243, 201, 62, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(243, 201, 62, 0.045) 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
+        }}
+      />
+
+      {/* Top Consultation CTA Band */}
+      <div className="relative border-b border-[#f3c93e]/20">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-18">
+          <div className="relative overflow-hidden rounded-[22px] border border-[#f3c93e]/30 bg-[#080652] px-6 py-10 sm:rounded-[28px] sm:px-12 sm:py-14 lg:flex lg:items-center lg:justify-between lg:gap-10 lg:px-16">
+            {/* Subtle architectural background photograph under deep navy overlay */}
+            <Image
+              src={websiteImages.home.hero.src}
+              alt=""
+              fill
+              unoptimized
+              sizes="(max-width: 1280px) 100vw, 1280px"
+              className="pointer-events-none object-cover object-center opacity-20"
+              aria-hidden="true"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#040241]/95 via-[#040241]/85 to-[#070556]/75"
+            />
+
+            <div className="relative z-10 max-w-2xl">
+              <div className="mb-3 h-[2px] w-10 bg-[#f3c93e]" aria-hidden="true" />
+              <h2 className="kavis-font-serif text-[1.75rem] font-semibold leading-[1.22] tracking-[-0.01em] text-[#ffffff] sm:text-[2.25rem] lg:text-[2.5rem]">
+                Ready to Transform Your Home?
+              </h2>
+              <p className="mt-3 text-[0.9375rem] leading-[1.65] text-[#d5daec] sm:text-[1.0625rem]">
+                Let&apos;s discuss your renovation plans and turn your ideas into a
+                beautiful living space.
+              </p>
+            </div>
+
+            <div className="relative z-10 mt-7 shrink-0 lg:mt-0">
+              <Link
+                href={site.headerCtaHref}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#f3c93e] px-7 py-3 text-[0.9375rem] font-semibold text-[#040241] shadow-sm transition-colors duration-200 hover:bg-[#ffe066] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f3c93e]"
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  className="text-[#d7cbb8]"
-                >
-                  <path
-                    d="M2.5 13.5V6.5L8 2.5L13.5 6.5V13.5"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M6 13.5V9.25H10V13.5"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <span className="kavis-font-serif text-xl font-medium tracking-tight">
-                {site.brandName}
-              </span>
+                <span>Book a Consultation</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main 4-Column Footer */}
+      <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-12 lg:grid-cols-[1.35fr_0.72fr_0.95fr_1.35fr] lg:gap-10">
+          {/* Column 1 – Company */}
+          <div className="sm:col-span-2 lg:col-span-1">
+            <Link
+              href="/#home"
+              onClick={(e) => handleNavClick(e, "/#home")}
+              className="inline-block"
+            >
+              <div className="inline-flex overflow-hidden rounded-xl border border-[#f3c93e]/35 bg-[#040241] p-2.5 shadow-sm">
+                <Image
+                  src={websiteImages.logo.full.src}
+                  alt={websiteImages.logo.full.alt}
+                  width={220}
+                  height={155}
+                  unoptimized
+                  className="h-auto w-[188px] object-contain sm:w-[216px]"
+                />
+              </div>
             </Link>
 
-            <p className="mt-4 max-w-sm text-[0.9375rem] leading-[1.68] text-[#c2bbb0]">
+            <h3 className="kavis-font-serif mt-5 text-[1.25rem] font-medium leading-[1.3] text-[#ffffff]">
+              {site.brandName}
+            </h3>
+
+            <p className="mt-3 max-w-sm text-[0.9375rem] leading-[1.68] text-[#ccd2e6]">
               {footer.summary}
             </p>
+
+            {realSocialLinks.length > 0 && (
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {realSocialLinks.map((social) => (
+                  <a
+                    key={social.platform}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.label}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#f3c93e]/35 text-[#f3c93e] transition-colors hover:bg-[#f3c93e] hover:text-[#040241]"
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Explore Links */}
-          <div className="lg:col-span-2 lg:col-start-6">
-            <h3 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[#d7cbb8] uppercase">
-              Explore
+          {/* Column 2 – Quick Links */}
+          <div>
+            <h3 className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#ffffff]">
+              Quick Links
             </h3>
-            <ul className="mt-4 space-y-2.5">
+            <div className="mt-2.5 h-[2px] w-8 bg-[#f3c93e]" aria-hidden="true" />
+            <ul className="mt-5 space-y-2.5">
               {footer.exploreLinks.map((item) => (
                 <li key={item.id}>
                   <Link
                     href={item.href}
-                    className="text-[0.9375rem] text-[#c2bbb0] transition-colors hover:text-[#f1ede5]"
+                    onClick={(e) => handleNavClick(e, item.href)}
+                    className="inline-flex items-center py-0.5 text-[0.9375rem] text-[#cfd5e8] transition-colors duration-150 hover:text-[#f3c93e]"
                   >
                     {item.label}
                   </Link>
@@ -71,17 +231,19 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
             </ul>
           </div>
 
-          {/* Services Links */}
-          <div className="lg:col-span-2">
-            <h3 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[#d7cbb8] uppercase">
-              Services
+          {/* Column 3 – Our Services */}
+          <div>
+            <h3 className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#ffffff]">
+              Our Services
             </h3>
-            <ul className="mt-4 space-y-2.5">
+            <div className="mt-2.5 h-[2px] w-8 bg-[#f3c93e]" aria-hidden="true" />
+            <ul className="mt-5 space-y-2.5">
               {footer.serviceLinks.map((item) => (
                 <li key={item.label}>
                   <Link
                     href={item.href}
-                    className="text-[0.9375rem] text-[#c2bbb0] transition-colors hover:text-[#f1ede5]"
+                    onClick={(e) => handleNavClick(e, item.href)}
+                    className="inline-flex items-center py-0.5 text-[0.9375rem] text-[#cfd5e8] transition-colors duration-150 hover:text-[#f3c93e]"
                   >
                     {item.label}
                   </Link>
@@ -90,69 +252,72 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
             </ul>
           </div>
 
-          {/* Contact Column */}
-          <div className="lg:col-span-3">
-            <h3 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[#d7cbb8] uppercase">
-              Contact
+          {/* Column 4 – Contact Information */}
+          <div>
+            <h3 className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#ffffff]">
+              Contact Information
             </h3>
-            <ul className="mt-4 space-y-3 text-[0.9375rem] text-[#c2bbb0]">
-              <li className="flex items-start gap-2.5">
-                <MapPin
-                  className="mt-1 h-4 w-4 shrink-0 text-[#d7cbb8]"
-                  aria-hidden="true"
-                />
+            <div className="mt-2.5 h-[2px] w-8 bg-[#f3c93e]" aria-hidden="true" />
+            <ul className="mt-5 space-y-4 text-[0.9375rem] text-[#cfd5e8]">
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f3c93e]/30 bg-[#f3c93e]/10">
+                  <MapPin className="h-4 w-4 text-[#f3c93e]" aria-hidden="true" />
+                </span>
                 <a
                   href={site.addressMapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="leading-[1.6] transition-colors hover:text-[#f1ede5] hover:underline"
+                  className="leading-[1.6] transition-colors duration-150 hover:text-[#f3c93e]"
                 >
                   {site.studioAddress}
                 </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Phone
-                  className="h-4 w-4 shrink-0 text-[#d7cbb8]"
-                  aria-hidden="true"
-                />
+
+              <li className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f3c93e]/30 bg-[#f3c93e]/10">
+                  <Phone className="h-4 w-4 text-[#f3c93e]" aria-hidden="true" />
+                </span>
                 <a
                   href={`tel:${site.contactPhone.replace(/[^+\d]/g, "")}`}
-                  className="transition-colors hover:text-[#f1ede5] hover:underline"
+                  className="py-1 transition-colors duration-150 hover:text-[#f3c93e]"
                 >
                   {site.contactPhone}
                 </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <Mail
-                  className="h-4 w-4 shrink-0 text-[#d7cbb8]"
-                  aria-hidden="true"
-                />
+
+              <li className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f3c93e]/30 bg-[#f3c93e]/10">
+                  <Mail className="h-4 w-4 text-[#f3c93e]" aria-hidden="true" />
+                </span>
                 <a
                   href={`mailto:${site.contactEmail}`}
-                  className="transition-colors hover:text-[#f1ede5] hover:underline"
+                  className="py-1 text-[0.875rem] transition-colors duration-150 hover:text-[#f3c93e] sm:text-[0.9375rem]"
                 >
                   {site.contactEmail}
                 </a>
               </li>
             </ul>
-            <p className="mt-4 text-[0.8125rem] text-[#a79f93]">{site.officeHours}</p>
           </div>
         </div>
+      </div>
 
-        {/* Bottom Copyright Row */}
-        <div className="flex flex-col gap-3 pt-7 text-[0.8125rem] text-[#a79f93] sm:flex-row sm:items-center sm:justify-between">
+      {/* Bottom Copyright Bar */}
+      <div className="relative border-t border-[#f3c93e]/20 bg-[#03022d]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-[0.8125rem] text-[#b9c0d8] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
           <p>{site.copyrightText}</p>
-          <div className="flex flex-wrap gap-5">
-            {footer.legalLinks.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="transition-colors hover:text-[#f1ede5]"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
+          {footer.legalLinks.length > 0 && (
+            <div className="flex flex-wrap gap-5">
+              {footer.legalLinks.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="transition-colors hover:text-[#f3c93e]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </footer>

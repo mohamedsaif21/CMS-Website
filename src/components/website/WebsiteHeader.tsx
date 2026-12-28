@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Menu, X } from "lucide-react";
+import { websiteImages } from "./data/websiteImages";
 import type { NavItem, SiteSettings } from "./types/cms";
 
 interface WebsiteHeaderProps {
@@ -16,10 +18,10 @@ function easeInOutCubic(t: number): number {
 }
 
 /**
- * Sticky frosted-glass header with visibly fluid single-page smooth scrolling:
- * - Uses a lightweight rAF ease-in-out vertical scroll (550–900ms, cancelled on
- *   manual user scroll) so Home, About, Services, Projects, and Reviews glide
- *   smoothly beneath the sticky header without instant jumps or route changes.
+ * Sticky frosted-glass header with fast, smooth single-page scrolling:
+ * - Uses a lightweight rAF ease-in-out vertical scroll (350–520ms, distance-aware,
+ *   cancelled immediately on new clicks or manual user scroll) so Home, About,
+ *   Services, Projects, and Reviews glide swiftly beneath the sticky header.
  * - Respects prefers-reduced-motion.
  * - Uniform nav link styling (zero active dots, underlines, or color changes).
  * - ONLY Blogs (/blogs) and Book Now (/booking) navigate to separate pages.
@@ -60,7 +62,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
       ).matches;
 
       if (prefersReducedMotion) {
-        window.scrollTo({ top: targetY, behavior: "auto" });
+        window.scrollTo({ top: targetY, behavior: "instant" });
         return;
       }
 
@@ -68,8 +70,8 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
       const distance = targetY - startY;
       if (Math.abs(distance) < 4) return;
 
-      // Distance-aware natural duration (550ms–900ms) for a clearly visible fluid glide
-      const duration = Math.min(900, Math.max(550, Math.abs(distance) * 0.42));
+      // Fast, natural distance-aware duration (350ms–520ms)
+      const duration = Math.min(520, Math.max(350, Math.abs(distance) * 0.14));
       let startTime: number | null = null;
 
       const step = (timestamp: number) => {
@@ -78,7 +80,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
         const progress = Math.min(1, elapsed / duration);
         const eased = easeInOutCubic(progress);
 
-        window.scrollTo({ top: startY + distance * eased, behavior: "auto" });
+        window.scrollTo({ top: startY + distance * eased, behavior: "instant" });
 
         if (progress < 1) {
           scrollRafRef.current = window.requestAnimationFrame(step);
@@ -180,32 +182,16 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
           }
           className="inline-flex shrink-0 items-center gap-2 text-[#1e1d1a] sm:gap-2.5"
         >
-          <span
-            aria-hidden="true"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#cfc7ba] bg-[#fbfaf6]/85 sm:h-8 sm:w-8"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-              className="text-[#5c614c] sm:h-4 sm:w-4"
-            >
-              <path
-                d="M2.5 13.5V6.5L8 2.5L13.5 6.5V13.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M6 13.5V9.25H10V13.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#040241] shadow-sm sm:h-10 sm:w-10">
+            <Image
+              src={websiteImages.logo.mark.src}
+              alt={websiteImages.logo.mark.alt}
+              width={40}
+              height={40}
+              unoptimized
+              priority
+              className="h-full w-full object-contain"
+            />
           </span>
           <span className="kavis-font-serif text-[0.9375rem] font-semibold leading-tight tracking-[-0.015em] text-[#1e1d1a] sm:text-[1.15rem] xl:text-[1.28rem]">
             {site.brandName}

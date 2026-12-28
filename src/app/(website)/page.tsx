@@ -26,8 +26,12 @@ export default async function HomePage() {
         {/* 2. About – Before & After comparison */}
         <AboutSection content={content.about} />
 
-        {/* 3. Our Valued Clients */}
-        <TrustedPartnersStrip clients={content.clients} />
+        {/* 3. Trusted by Our Clients */}
+        <TrustedPartnersStrip
+          heading={content.clientsHeading.heading}
+          description={content.clientsHeading.description}
+          clients={content.clients}
+        />
 
         {/* 4. Services */}
         <ServicesSection services={content.services} />
