@@ -17,8 +17,8 @@ export default async function ServicesPage() {
     <div className="flex min-h-screen flex-col">
       <WebsiteHeader site={content.site} navigation={content.navigation} />
 
-      <main id="main-content" className="flex-1 bg-[#f5f1ea]">
-        <ServicesSection services={content.services} />
+      <main id="main-content" className="flex-1 bg-[var(--kavis-bg-muted)]">
+        <ServicesSection services={content.services} headingAs="h1" />
       </main>
 
       <WebsiteFooter site={content.site} footer={content.footer} />

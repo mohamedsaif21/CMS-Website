@@ -137,34 +137,34 @@ export function BookingForm({ config, site }: BookingFormProps) {
   return (
     <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-12 lg:items-start">
       {/* Simplified 3-Field Booking Form Card */}
-      <div className="rounded-[20px] border border-[#e3dcd0] bg-[#ffffff] p-5 shadow-sm sm:rounded-[24px] sm:p-9 lg:col-span-7">
+      <div className="rounded-[20px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-5 shadow-sm sm:rounded-[24px] sm:p-9 lg:col-span-7">
         {result ? (
           <div
             role="status"
             aria-live="polite"
-            className="rounded-[20px] border border-[#d6decb] bg-[#f4f6f0] p-6 sm:p-8"
+            className="rounded-[20px] border border-[var(--kavis-status-success-border)] bg-[var(--kavis-status-success-bg)] p-6 sm:p-8"
           >
             <div className="flex items-start gap-3">
               <CheckCircle2
-                className="mt-0.5 h-6 w-6 shrink-0 text-[#5c614c]"
+                className="mt-0.5 h-6 w-6 shrink-0 text-[var(--kavis-status-success)]"
                 aria-hidden="true"
               />
               <div>
-                <h2 className="kavis-font-serif text-[1.5rem] font-medium text-[#1e1d1a]">
+                <h2 className="kavis-h3-card text-[var(--kavis-ink)]">
                   {config.successHeading}
                 </h2>
-                <p className="mt-2 text-[0.9375rem] leading-[1.68] text-[#45423b]">
+                <p className="kavis-body mt-2 text-[var(--kavis-ink)]">
                   {result.message}
                 </p>
                 {result.referenceCode && (
-                  <p className="mt-3 text-[0.8125rem] font-medium tracking-[0.06em] text-[#5c614c] uppercase">
+                  <p className="mt-3 text-[0.8125rem] font-medium tracking-[0.06em] text-[var(--kavis-status-success)] uppercase">
                     Preview Reference: {result.referenceCode}
                   </p>
                 )}
                 <button
                   type="button"
                   onClick={() => setResult(null)}
-                  className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#5c614c] px-6 py-2.5 text-[0.875rem] font-medium text-[#5c614c] transition-colors hover:bg-[#5c614c] hover:text-[#ffffff]"
+                  className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--kavis-status-success)] px-6 py-2.5 text-[0.875rem] font-medium text-[var(--kavis-status-success)] transition-colors hover:bg-[var(--kavis-status-success)] hover:text-[var(--kavis-surface)]"
                 >
                   Submit Another Request
                 </button>
@@ -176,7 +176,7 @@ export function BookingForm({ config, site }: BookingFormProps) {
             <div>
               <label
                 htmlFor="booking-fullName"
-                className="block text-[0.875rem] font-medium text-[#38342d]"
+                className="block text-[0.875rem] font-medium text-[var(--kavis-ink)]"
               >
                 Full Name <span aria-hidden="true">*</span>
               </label>
@@ -194,7 +194,7 @@ export function BookingForm({ config, site }: BookingFormProps) {
                 className="kavis-input"
               />
               {errors.fullName && (
-                <p id="booking-fullName-err" className="mt-1.5 text-[0.8125rem] text-[#9e3b2e]">
+                <p id="booking-fullName-err" className="mt-1.5 text-[0.8125rem] text-[var(--kavis-status-error)]">
                   {errors.fullName}
                 </p>
               )}
@@ -203,7 +203,7 @@ export function BookingForm({ config, site }: BookingFormProps) {
             <div>
               <label
                 htmlFor="booking-mobileNumber"
-                className="block text-[0.875rem] font-medium text-[#38342d]"
+                className="block text-[0.875rem] font-medium text-[var(--kavis-ink)]"
               >
                 Mobile Number <span aria-hidden="true">*</span>
               </label>
@@ -226,7 +226,7 @@ export function BookingForm({ config, site }: BookingFormProps) {
               {errors.mobileNumber && (
                 <p
                   id="booking-mobileNumber-err"
-                  className="mt-1.5 text-[0.8125rem] text-[#9e3b2e]"
+                  className="mt-1.5 text-[0.8125rem] text-[var(--kavis-status-error)]"
                 >
                   {errors.mobileNumber}
                 </p>
@@ -236,7 +236,7 @@ export function BookingForm({ config, site }: BookingFormProps) {
             <div>
               <label
                 htmlFor="booking-service"
-                className="block text-[0.875rem] font-medium text-[#38342d]"
+                className="block text-[0.875rem] font-medium text-[var(--kavis-ink)]"
               >
                 Select Service <span aria-hidden="true">*</span>
               </label>
@@ -258,14 +258,14 @@ export function BookingForm({ config, site }: BookingFormProps) {
                 ))}
               </select>
               {errors.service && (
-                <p id="booking-service-err" className="mt-1.5 text-[0.8125rem] text-[#9e3b2e]">
+                <p id="booking-service-err" className="mt-1.5 text-[0.8125rem] text-[var(--kavis-status-error)]">
                   {errors.service}
                 </p>
               )}
             </div>
 
             {submitError && (
-              <p role="alert" className="text-[0.875rem] text-[#9e3b2e]">
+              <p role="alert" className="text-[0.875rem] text-[var(--kavis-status-error)]">
                 {submitError}
               </p>
             )}
@@ -274,17 +274,17 @@ export function BookingForm({ config, site }: BookingFormProps) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#1e1d1a] px-8 py-3 text-[0.9375rem] font-medium text-[#fbfaf6] transition-colors hover:bg-[#5c614c] disabled:opacity-60"
+                className="kavis-btn-text inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[var(--kavis-navy)] px-8 py-3 text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)] disabled:opacity-60"
               >
                 {isSubmitting ? "Submitting…" : config.submitLabel}
               </button>
-              <p className="mt-3 text-center text-[0.75rem] text-[#686157]">
+              <p className="mt-3 text-center text-[0.75rem] text-[var(--kavis-ink-secondary)]">
                 {config.privacyNote}
               </p>
             </div>
 
             {isMockMode && (
-              <p className="border-t border-[#efeae1] pt-3 text-[0.75rem] text-[#686157]">
+              <p className="border-t border-[var(--kavis-border)] pt-3 text-[0.75rem] text-[var(--kavis-ink-secondary)]">
                 {config.mockModeNotice}
               </p>
             )}
@@ -293,58 +293,58 @@ export function BookingForm({ config, site }: BookingFormProps) {
       </div>
 
       {/* Direct Contact Details Panel */}
-      <aside className="rounded-[20px] border border-[#e3dcd0] bg-[#fbfaf6] p-5 sm:rounded-[24px] sm:p-7 lg:col-span-5">
+      <aside className="rounded-[20px] border border-[var(--kavis-border)] bg-[var(--kavis-bg)] p-5 sm:rounded-[24px] sm:p-7 lg:col-span-5">
         <p className="kavis-eyebrow">Reach Us Directly</p>
-        <h2 className="kavis-font-serif mt-2 text-[1.5rem] font-medium text-[#1e1d1a]">
+        <h2 className="kavis-h3-card mt-2 text-[var(--kavis-ink)]">
           Contact Details
         </h2>
-        <p className="mt-2 text-[0.9375rem] leading-[1.65] text-[#585249]">
+        <p className="kavis-desc mt-2 text-[var(--kavis-ink-secondary)]">
           Prefer to speak directly with {site.brandName}? Call or visit our office in
           Chennai.
         </p>
 
-        <ul className="mt-6 space-y-4 border-t border-[#e5dfd4] pt-5 text-[0.9375rem] text-[#38342d]">
+        <ul className="mt-6 space-y-4 border-t border-[var(--kavis-border)] pt-5 text-[0.9375rem] text-[var(--kavis-ink)]">
           <li className="flex items-start gap-3">
             <MapPin
-              className="mt-1 h-4 w-4 shrink-0 text-[#8e6d51]"
+              className="mt-1 h-4 w-4 shrink-0 text-[var(--kavis-navy)]"
               aria-hidden="true"
             />
             <a
               href={site.addressMapUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="leading-[1.6] transition-colors hover:text-[#1e1d1a] hover:underline"
+              className="leading-[1.6] transition-colors hover:text-[var(--kavis-navy)] hover:underline"
             >
               {site.studioAddress}
             </a>
           </li>
           <li className="flex items-center gap-3">
             <Phone
-              className="h-4 w-4 shrink-0 text-[#8e6d51]"
+              className="h-4 w-4 shrink-0 text-[var(--kavis-navy)]"
               aria-hidden="true"
             />
             <a
               href={`tel:${site.contactPhone.replace(/[^+\d]/g, "")}`}
-              className="font-medium transition-colors hover:text-[#1e1d1a] hover:underline"
+              className="font-medium transition-colors hover:text-[var(--kavis-navy)] hover:underline"
             >
               {site.contactPhone}
             </a>
           </li>
           <li className="flex items-center gap-3">
             <Mail
-              className="h-4 w-4 shrink-0 text-[#8e6d51]"
+              className="h-4 w-4 shrink-0 text-[var(--kavis-navy)]"
               aria-hidden="true"
             />
             <a
               href={`mailto:${site.contactEmail}`}
-              className="transition-colors hover:text-[#1e1d1a] hover:underline"
+              className="transition-colors hover:text-[var(--kavis-navy)] hover:underline"
             >
               {site.contactEmail}
             </a>
           </li>
           <li className="flex items-start gap-3">
             <Clock
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#8e6d51]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--kavis-navy)]"
               aria-hidden="true"
             />
             <span>{site.officeHours}</span>

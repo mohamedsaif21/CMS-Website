@@ -18,7 +18,7 @@ export default async function ProjectsPage() {
       <WebsiteHeader site={content.site} navigation={content.navigation} />
 
       <main id="main-content" className="flex-1">
-        <ProjectsGallery images={galleryImages} />
+        <ProjectsGallery images={galleryImages} headingAs="h1" />
       </main>
 
       <WebsiteFooter site={content.site} footer={content.footer} />
