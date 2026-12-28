@@ -22,9 +22,9 @@ export function TrustedPartnersStrip({
   return (
     <section
       aria-labelledby="trusted-clients-heading"
-      className="bg-[var(--kavis-surface)] px-4 py-10 sm:px-8 sm:py-14 lg:px-10 lg:py-16"
+      className="kavis-section bg-[var(--kavis-surface)]"
     >
-      <div className="mx-auto max-w-6xl">
+      <div className="kavis-container">
         <FadeIn>
           <div className="mx-auto max-w-xl text-center">
             <h2
@@ -41,7 +41,7 @@ export function TrustedPartnersStrip({
           {clients.length > 0 && (
             <ul
               aria-label="Client companies"
-              className="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-3.5 sm:mt-10 sm:gap-x-9 md:grid md:grid-cols-5 md:justify-items-center md:gap-x-8 md:gap-y-0"
+              className="kavis-heading-gap flex flex-wrap items-center justify-center gap-x-7 gap-y-3.5 sm:gap-x-9 md:grid md:grid-cols-5 md:justify-items-center md:gap-x-8 md:gap-y-0"
             >
               {clients.map((client) => (
                 <li
