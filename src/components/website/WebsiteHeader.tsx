@@ -219,7 +219,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
         <div className="flex shrink-0 items-center justify-end gap-3">
           <Link
             href={site.headerCtaHref}
-            className="hidden whitespace-nowrap rounded-full border border-[var(--kavis-navy)] bg-[var(--kavis-navy)] px-6 py-2.5 text-[0.875rem] font-medium tracking-[0.02em] text-[var(--kavis-surface)] transition-colors hover:border-[var(--kavis-navy-hover)] hover:bg-[var(--kavis-navy-hover)] sm:inline-flex"
+            className="kavis-btn-text hidden whitespace-nowrap rounded-full border border-[var(--kavis-navy)] bg-[var(--kavis-navy)] px-6 py-2.5 text-[var(--kavis-surface)] transition-colors hover:border-[var(--kavis-navy-hover)] hover:bg-[var(--kavis-navy-hover)] sm:inline-flex"
           >
             {site.headerCtaLabel}
           </Link>
@@ -271,7 +271,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
           <Link
             href={site.headerCtaHref}
             onClick={() => setMobileOpen(false)}
-            className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-full bg-[var(--kavis-navy)] px-6 py-2.5 text-[0.875rem] font-medium text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)]"
+            className="kavis-btn-text mt-4 flex min-h-[42px] w-full items-center justify-center rounded-full bg-[var(--kavis-navy)] px-6 py-2.5 text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)]"
           >
             {site.headerCtaLabel}
           </Link>

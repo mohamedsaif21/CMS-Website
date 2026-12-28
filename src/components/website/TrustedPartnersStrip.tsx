@@ -22,18 +22,18 @@ export function TrustedPartnersStrip({
   return (
     <section
       aria-labelledby="trusted-clients-heading"
-      className="bg-[#ffffff] px-4 py-10 sm:px-8 sm:py-14 lg:px-10 lg:py-16"
+      className="bg-[var(--kavis-surface)] px-4 py-10 sm:px-8 sm:py-14 lg:px-10 lg:py-16"
     >
       <div className="mx-auto max-w-6xl">
         <FadeIn>
           <div className="mx-auto max-w-xl text-center">
             <h2
               id="trusted-clients-heading"
-              className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#585249] sm:text-[0.875rem]"
+              className="kavis-h2-section text-[var(--kavis-ink)]"
             >
               {heading}
             </h2>
-            <p className="mt-2 font-sans text-[0.875rem] leading-[1.6] text-[#686157] sm:text-[0.9375rem]">
+            <p className="kavis-desc mt-2 text-[var(--kavis-ink-secondary)]">
               {description}
             </p>
           </div>
@@ -58,7 +58,7 @@ export function TrustedPartnersStrip({
                       className="h-7 w-auto object-contain opacity-70 grayscale transition-opacity duration-200 hover:opacity-100 sm:h-8"
                     />
                   ) : (
-                    <span className="whitespace-nowrap font-sans text-[1.0625rem] font-semibold tracking-[-0.02em] text-[#7c766d] sm:text-[1.25rem] lg:text-[1.4375rem]">
+                    <span className="whitespace-nowrap font-sans text-[1.0625rem] font-semibold tracking-[-0.02em] text-[var(--kavis-ink-secondary)] sm:text-[1.25rem] lg:text-[1.4375rem]">
                       {client.name}
                     </span>
                   )}
