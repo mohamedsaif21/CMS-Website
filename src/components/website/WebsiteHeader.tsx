@@ -156,16 +156,16 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
     <header
       className="sticky top-0 z-40 w-full transition-shadow duration-200"
       style={{
-        backgroundColor: "rgba(247, 244, 236, 0.78)",
+        backgroundColor: "var(--kavis-header-bg)",
         backdropFilter: "blur(16px)",
         WebkitBackdropFilter: "blur(16px)",
-        borderBottom: "1px solid rgba(0, 0, 0, 0.08)",
-        boxShadow: scrolled ? "0 4px 20px rgba(0, 0, 0, 0.04)" : "none",
+        borderBottom: "1px solid var(--kavis-header-border)",
+        boxShadow: scrolled ? "0 4px 20px var(--kavis-header-shadow)" : "none",
       }}
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[#1e1d1a] focus:px-4 focus:py-2 focus:text-sm focus:text-[#fbfaf6]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[var(--kavis-navy)] focus:px-4 focus:py-2 focus:text-sm focus:text-[var(--kavis-surface)]"
       >
         Skip to main content
       </a>
@@ -180,9 +180,9 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
           onClick={(e) =>
             handleNavClick(e, { id: "home", label: "Home", href: "/#home" })
           }
-          className="inline-flex shrink-0 items-center gap-2 text-[#1e1d1a] sm:gap-2.5"
+          className="inline-flex shrink-0 items-center gap-2 text-[var(--kavis-ink)] sm:gap-2.5"
         >
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#040241] shadow-sm sm:h-10 sm:w-10">
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--kavis-navy)] shadow-sm sm:h-10 sm:w-10">
             <Image
               src={websiteImages.logo.mark.src}
               alt={websiteImages.logo.mark.alt}
@@ -193,7 +193,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
               className="h-full w-full object-contain"
             />
           </span>
-          <span className="kavis-font-serif text-[0.9375rem] font-semibold leading-tight tracking-[-0.015em] text-[#1e1d1a] sm:text-[1.15rem] xl:text-[1.28rem]">
+          <span className="kavis-font-serif text-[0.9375rem] font-semibold leading-tight tracking-[-0.015em] text-[var(--kavis-ink)] sm:text-[1.15rem] xl:text-[1.28rem]">
             {site.brandName}
           </span>
         </Link>
@@ -208,7 +208,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
               key={item.id}
               href={item.href}
               onClick={(e) => handleNavClick(e, item)}
-              className="whitespace-nowrap py-1 text-[0.9375rem] font-medium tracking-[0.015em] text-[#1e1d1a]"
+              className="whitespace-nowrap py-1 text-[0.9375rem] font-medium tracking-[0.015em] text-[var(--kavis-ink)]"
             >
               {item.label}
             </Link>
@@ -219,7 +219,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
         <div className="flex shrink-0 items-center justify-end gap-3">
           <Link
             href={site.headerCtaHref}
-            className="hidden whitespace-nowrap rounded-full border border-[#1e1d1a] bg-[#1e1d1a] px-6 py-2.5 text-[0.875rem] font-medium tracking-[0.02em] text-[#fbfaf6] transition-colors hover:border-[#5c614c] hover:bg-[#5c614c] sm:inline-flex"
+            className="hidden whitespace-nowrap rounded-full border border-[var(--kavis-navy)] bg-[var(--kavis-navy)] px-6 py-2.5 text-[0.875rem] font-medium tracking-[0.02em] text-[var(--kavis-surface)] transition-colors hover:border-[var(--kavis-navy-hover)] hover:bg-[var(--kavis-navy-hover)] sm:inline-flex"
           >
             {site.headerCtaLabel}
           </Link>
@@ -231,7 +231,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
             aria-controls="mobile-primary-nav"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#cfc7ba] bg-[#fbfaf6]/85 text-[#1e1d1a] sm:h-11 sm:w-11 lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--kavis-border-strong)] bg-[var(--kavis-header-mobile-bg)] text-[var(--kavis-ink)] sm:h-11 sm:w-11 lg:hidden"
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -248,20 +248,20 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
           id="mobile-primary-nav"
           aria-label="Mobile navigation"
           style={{
-            backgroundColor: "rgba(247, 244, 236, 0.94)",
+            backgroundColor: "var(--kavis-header-mobile-bg)",
             backdropFilter: "blur(16px)",
             WebkitBackdropFilter: "blur(16px)",
-            borderTop: "1px solid rgba(0, 0, 0, 0.08)",
+            borderTop: "1px solid var(--kavis-header-border)",
           }}
           className="px-4 py-3.5 sm:px-8 sm:py-5 lg:hidden"
         >
-          <ul className="flex flex-col divide-y divide-[#dfd9cd]">
+          <ul className="flex flex-col divide-y divide-[var(--kavis-border)]">
             {navigation.map((item) => (
               <li key={item.id}>
                 <Link
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item)}
-                  className="flex items-center py-2.5 text-[0.9375rem] font-medium text-[#1e1d1a]"
+                  className="flex items-center py-2.5 text-[0.9375rem] font-medium text-[var(--kavis-ink)]"
                 >
                   {item.label}
                 </Link>
@@ -271,7 +271,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
           <Link
             href={site.headerCtaHref}
             onClick={() => setMobileOpen(false)}
-            className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-full bg-[#1e1d1a] px-6 py-2.5 text-[0.875rem] font-medium text-[#fbfaf6]"
+            className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-full bg-[var(--kavis-navy)] px-6 py-2.5 text-[0.875rem] font-medium text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)]"
           >
             {site.headerCtaLabel}
           </Link>

@@ -58,13 +58,13 @@ export function ServicesSection({ services }: ServicesSectionProps) {
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="bg-[#f5f1ea] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="bg-[var(--kavis-bg-muted)] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
           <h2
             id="services-heading"
-            className="kavis-font-serif text-[1.5rem] font-medium leading-[1.2] text-[#1e1d1a] sm:text-[clamp(1.875rem,2.7vw,2.25rem)]"
+            className="kavis-font-serif text-[1.5rem] font-medium leading-[1.2] text-[var(--kavis-ink)] sm:text-[clamp(1.875rem,2.7vw,2.25rem)]"
           >
             Services
           </h2>
@@ -74,7 +74,7 @@ export function ServicesSection({ services }: ServicesSectionProps) {
         <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7">
           {services.map((service, index) => (
             <FadeIn key={service.id} delayMs={(index % 3) * 55} className="h-full">
-              <article className="relative flex aspect-[4/3.5] min-h-[250px] w-full flex-col justify-end overflow-hidden rounded-[20px] bg-[#24221f] sm:aspect-[4/4.65] sm:min-h-[400px] sm:rounded-[24px]">
+              <article className="relative flex aspect-[4/3.5] min-h-[250px] w-full flex-col justify-end overflow-hidden rounded-[20px] bg-[var(--kavis-scrim)] sm:aspect-[4/4.65] sm:min-h-[400px] sm:rounded-[24px]">
                 <Image
                   src={service.image.src}
                   alt={service.image.alt}
@@ -87,15 +87,15 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                 {/* Soft bottom gradient for crisp white text contrast */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] bg-gradient-to-t from-[#141311]/95 via-[#141311]/72 to-transparent sm:h-[62%]"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] bg-gradient-to-t from-[var(--kavis-scrim)]/95 via-[var(--kavis-scrim)]/72 to-transparent sm:h-[62%]"
                 />
 
                 <div className="relative z-10 px-4 pt-8 pb-4 sm:px-6 sm:pt-10 sm:pb-6">
-                  <h3 className="kavis-font-serif text-[1.15rem] font-medium leading-[1.24] text-[#ffffff] sm:text-[1.45rem]">
+                  <h3 className="kavis-font-serif text-[1.15rem] font-medium leading-[1.24] text-[var(--kavis-surface)] sm:text-[1.45rem]">
                     {service.title}
                   </h3>
 
-                  <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-[1.52] text-[#ece7dd] sm:mt-2 sm:text-[0.875rem] sm:leading-[1.58]">
+                  <p className="mt-1.5 line-clamp-2 text-[0.8125rem] leading-[1.52] text-[var(--kavis-ink-on-dark-muted)] sm:mt-2 sm:text-[0.875rem] sm:leading-[1.58]">
                     {service.shortDescription}
                   </p>
 
@@ -103,7 +103,7 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                     <button
                       type="button"
                       onClick={(e) => openService(service, e.currentTarget)}
-                      className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[#ffffff] px-4 py-2 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#efeae1] sm:min-h-[46px] sm:px-5 sm:py-2.5 sm:text-[0.875rem]"
+                      className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[var(--kavis-surface)] px-4 py-2 text-[0.8125rem] font-medium text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-5 sm:py-2.5 sm:text-[0.875rem]"
                     >
                       View Service
                     </button>
@@ -121,13 +121,13 @@ export function ServicesSection({ services }: ServicesSectionProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby={dialogTitleId}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1b19]/65 p-4 backdrop-blur-[2px] sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--kavis-scrim)]/65 p-4 backdrop-blur-[2px] sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeService();
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] bg-[#fbfaf6] shadow-xl">
-            <div className="relative aspect-[16/9] w-full bg-[#eae3d7]">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] bg-[var(--kavis-bg)] shadow-xl">
+            <div className="relative aspect-[16/9] w-full bg-[var(--kavis-bg-muted)]">
               <Image
                 src={activeService.image.src}
                 alt={activeService.image.alt}
@@ -141,7 +141,7 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                 type="button"
                 onClick={closeService}
                 aria-label="Close service details"
-                className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#fbfaf6]/95 text-[#1e1d1a] transition-colors hover:bg-[#ffffff]"
+                className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--kavis-bg)]/95 text-[var(--kavis-ink)] transition-colors hover:bg-[var(--kavis-surface)]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -150,28 +150,28 @@ export function ServicesSection({ services }: ServicesSectionProps) {
             <div className="p-6 sm:p-8">
               <h3
                 id={dialogTitleId}
-                className="kavis-font-serif text-[1.75rem] font-medium leading-[1.2] text-[#1e1d1a]"
+                className="kavis-font-serif text-[1.75rem] font-medium leading-[1.2] text-[var(--kavis-ink)]"
               >
                 {activeService.title}
               </h3>
 
-              <p className="mt-4 text-[0.9375rem] leading-[1.7] text-[#585249] sm:text-[1rem]">
+              <p className="mt-4 text-[0.9375rem] leading-[1.7] text-[var(--kavis-ink-secondary)] sm:text-[1rem]">
                 {activeService.fullDescription}
               </p>
 
-              <div className="mt-6 rounded-[18px] bg-[#f5f1ea] p-4 sm:p-5">
-                <h4 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[#1e1d1a] uppercase">
+              <div className="mt-6 rounded-[18px] bg-[var(--kavis-bg-muted)] p-4 sm:p-5">
+                <h4 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[var(--kavis-ink)] uppercase">
                   What Is Included
                 </h4>
                 <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {activeService.deliverables.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2 text-[0.9375rem] text-[#585249]"
+                      className="flex items-start gap-2 text-[0.9375rem] text-[var(--kavis-ink-secondary)]"
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8e6d51]"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--kavis-navy)]"
                       />
                       <span>{item}</span>
                     </li>
@@ -183,14 +183,14 @@ export function ServicesSection({ services }: ServicesSectionProps) {
                 <button
                   type="button"
                   onClick={closeService}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#cfc7ba] px-6 py-2.5 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors hover:border-[#1e1d1a]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--kavis-border-strong)] px-6 py-2.5 text-[0.8125rem] font-medium text-[var(--kavis-ink)] transition-colors hover:border-[var(--kavis-ink)]"
                 >
                   Close
                 </button>
                 <Link
                   href={`/booking?service=${encodeURIComponent(activeService.category)}`}
                   onClick={() => setActiveService(null)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1e1d1a] px-6 py-2.5 text-[0.8125rem] font-medium text-[#fbfaf6] transition-colors hover:bg-[#5c614c]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--kavis-navy)] px-6 py-2.5 text-[0.8125rem] font-medium text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)]"
                 >
                   Book Consultation
                 </Link>
