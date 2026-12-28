@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
 import { FadeIn } from "./FadeIn";
@@ -67,28 +67,46 @@ export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryPro
           </HeadingTag>
         </FadeIn>
 
-        {/* Responsive landscape image-only gallery: 1-col mobile, 2-col tablet, 3x3 desktop */}
-        <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {images.map((image, index) => (
-            <FadeIn key={`${image.alt}-${index}`} delayMs={(index % 3) * 50}>
-              <button
-                type="button"
-                onClick={(e) => openPhoto(image, e.currentTarget)}
-                aria-label={`View larger image: ${image.alt}`}
-                className="kavis-card-radius relative block aspect-[16/10] w-full overflow-hidden bg-[var(--kavis-bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-navy)]"
-              >
-                <Image
-                  src={image.src}
-                  alt={image.alt}
-                  fill
-                  unoptimized
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover"
-                />
-              </button>
-            </FadeIn>
-          ))}
-        </div>
+        {/* Responsive landscape image-only gallery: 1-col (<360px), 2-col mobile/tablet, 3-col desktop */}
+        {images.length === 0 ? (
+          <div className="kavis-heading-gap kavis-card-radius border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-8 text-center">
+            <p className="kavis-body text-[var(--kavis-ink-secondary)]">
+              Project photographs will be available soon.
+            </p>
+          </div>
+        ) : (
+          <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3">
+            {images.map((image, index) => (
+              <FadeIn key={`${image.alt}-${index}`} delayMs={(index % 3) * 50}>
+                <button
+                  type="button"
+                  onClick={(e) => openPhoto(image, e.currentTarget)}
+                  aria-label={`View larger image: ${image.alt}`}
+                  className="kavis-card-radius group relative block aspect-[16/10] w-full overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-bg-muted)] transition-colors duration-200 hover:border-[var(--kavis-border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-navy)]"
+                >
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 359px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="kavis-img-focal object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    style={
+                      {
+                        objectFit: image.objectFit ?? "cover",
+                        "--img-pos-desktop": image.objectPosition ?? "50% 50%",
+                        "--img-pos-mobile":
+                          image.mobileObjectPosition ??
+                          image.objectPosition ??
+                          "50% 50%",
+                      } as CSSProperties
+                    }
+                  />
+                </button>
+              </FadeIn>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Minimal Photo-Only Lightbox */}
@@ -112,14 +130,24 @@ export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryPro
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          <div className="kavis-card-radius relative aspect-[16/10] w-full max-w-5xl overflow-hidden bg-[var(--kavis-scrim)]">
+          <div className="kavis-card-radius relative aspect-[16/10] w-full max-w-5xl overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-scrim)]">
             <Image
               src={selectedImage.src}
               alt={selectedImage.alt}
               fill
               unoptimized
               sizes="(max-width: 1280px) 100vw, 1024px"
-              className="object-cover"
+              className="kavis-img-focal object-cover"
+              style={
+                {
+                  objectFit: selectedImage.objectFit ?? "cover",
+                  "--img-pos-desktop": selectedImage.objectPosition ?? "50% 50%",
+                  "--img-pos-mobile":
+                    selectedImage.mobileObjectPosition ??
+                    selectedImage.objectPosition ??
+                    "50% 50%",
+                } as CSSProperties
+              }
             />
           </div>
         </div>

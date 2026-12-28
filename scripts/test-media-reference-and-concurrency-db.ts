@@ -636,16 +636,16 @@ async function main() {
     }
 
     console.log("\n=== All reference/concurrency tests completed ===");
-  } finally {
-    await prisma.$executeRaw`DELETE FROM "projectImage"`;
-    await prisma.$executeRaw`DELETE FROM "project"`;
-    await prisma.$executeRaw`DELETE FROM "siteContent"`;
-    await prisma.$executeRaw`DELETE FROM "banner"`;
-    await prisma.$executeRaw`DELETE FROM "blog"`;
-    await prisma.$executeRaw`DELETE FROM "service"`;
-    await prisma.$executeRaw`DELETE FROM "siteSettings"`;
-    await prisma.$executeRaw`DELETE FROM "mediaAsset"`;
-    await prisma.$executeRaw`DELETE FROM "user"`;
+    } finally {
+    await prisma.$executeRaw`DELETE FROM "project_images"`;
+    await prisma.$executeRaw`DELETE FROM "projects"`;
+    await prisma.$executeRaw`DELETE FROM "site_content"`;
+    await prisma.$executeRaw`DELETE FROM "banners"`;
+    await prisma.$executeRaw`DELETE FROM "blogs"`;
+    await prisma.$executeRaw`DELETE FROM "services"`;
+    await prisma.$executeRaw`DELETE FROM "site_settings"`;
+    await prisma.$executeRaw`DELETE FROM "media_assets"`;
+    await prisma.$executeRaw`DELETE FROM "users"`;
 
     const after = await prisma.$queryRaw<
       { currentDatabase: string }[]

@@ -91,8 +91,8 @@ export function ReviewsSection({
 
         {!hasReviews ? (
           <FadeIn className="kavis-heading-gap">
-            <div className="kavis-card-radius border border-[var(--kavis-border)] bg-[var(--kavis-surface)] px-5 py-8 text-center shadow-[0_6px_24px_rgba(32,35,33,0.04)] sm:px-10 sm:py-14">
-              <p className="kavis-h3-card text-[var(--kavis-ink)]">
+            <div className="kavis-card-radius border border-[var(--kavis-border)] bg-[var(--kavis-surface)] px-5 py-6 text-center sm:px-8 sm:py-8">
+              <p className="kavis-body text-[var(--kavis-ink-secondary)]">
                 {note}
               </p>
             </div>
@@ -106,7 +106,7 @@ export function ReviewsSection({
                 className="flex h-full flex-col"
               >
                 {/* White speech-bubble review card */}
-                <article className="kavis-card-radius relative flex flex-1 flex-col border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-6 shadow-[0_8px_24px_rgba(32,35,33,0.045)] sm:p-7">
+                <article className="kavis-card-radius relative flex flex-1 flex-col border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-5 sm:p-6">
                   <blockquote className="kavis-body text-[var(--kavis-ink)]">
                     {item.quote}
                   </blockquote>

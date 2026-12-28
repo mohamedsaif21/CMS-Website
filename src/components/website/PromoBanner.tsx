@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FadeIn } from "./FadeIn";
@@ -125,7 +125,10 @@ export function PromoBanner({ banners }: PromoBannerProps) {
       const targetId = href.slice(2);
       const target = document.getElementById(targetId);
       if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
       }
     }
   };
@@ -164,40 +167,50 @@ export function PromoBanner({ banners }: PromoBannerProps) {
               {banners.map((banner) => (
                 <article
                   key={banner.id}
-                  className="kavis-card-radius relative w-full shrink-0 snap-center overflow-hidden bg-[var(--kavis-scrim)]"
+                  className="kavis-card-radius w-full shrink-0 snap-center overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-bg-muted)] p-5 sm:p-8 lg:p-10"
                 >
-                  <Image
-                    src={banner.image.src}
-                    alt={banner.image.alt}
-                    fill
-                    unoptimized
-                    sizes="(max-width: 1280px) 100vw, 1280px"
-                    className="pointer-events-none object-cover object-center"
-                    draggable={false}
-                  />
+                  <div className="kavis-grid-gap grid grid-cols-1 items-center lg:grid-cols-2">
+                    <div className="max-w-xl">
+                      <h2 className="kavis-h2-section text-[var(--kavis-ink)]">
+                        {banner.heading}
+                      </h2>
 
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--kavis-scrim)]/85 via-[var(--kavis-scrim)]/60 to-[var(--kavis-scrim)]/25"
-                  />
+                      <p className="kavis-body mt-3 text-[var(--kavis-ink-secondary)] sm:mt-4">
+                        {banner.description}
+                      </p>
 
-                  <div className="relative z-10 flex min-h-[230px] flex-col items-start justify-center px-5 py-9 sm:min-h-[340px] sm:px-12 sm:py-14 lg:min-h-[380px] lg:px-16">
-                    <h2 className="kavis-h2-section max-w-xl text-[var(--kavis-surface)]">
-                      {banner.heading}
-                    </h2>
+                      <div className="mt-[var(--kavis-heading-gap)]">
+                        <Link
+                          href={banner.ctaHref}
+                          onClick={(e) => handleCtaClick(e, banner.ctaHref)}
+                          className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full bg-[var(--kavis-navy)] px-7 py-3 text-[var(--kavis-surface)] transition-colors duration-200 hover:bg-[var(--kavis-navy-hover)]"
+                        >
+                          {banner.ctaLabel}
+                        </Link>
+                      </div>
+                    </div>
 
-                    <p className="kavis-body mt-2.5 max-w-md text-[var(--kavis-ink-on-dark-muted)] sm:mt-3.5 sm:max-w-lg">
-                      {banner.description}
-                    </p>
-
-                    <div className="mt-5 sm:mt-7">
-                      <Link
-                        href={banner.ctaHref}
-                        onClick={(e) => handleCtaClick(e, banner.ctaHref)}
-                        className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full bg-[var(--kavis-surface)] px-5 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-7 sm:py-2.5"
-                      >
-                        {banner.ctaLabel}
-                      </Link>
+                    <div className="kavis-card-radius relative aspect-[16/10] w-full overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-surface)]">
+                      <Image
+                        src={banner.image.src}
+                        alt={banner.image.alt}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="kavis-img-focal pointer-events-none object-cover"
+                        style={
+                          {
+                            objectFit: banner.image.objectFit ?? "cover",
+                            "--img-pos-desktop":
+                              banner.image.objectPosition ?? "50% 50%",
+                            "--img-pos-mobile":
+                              banner.image.mobileObjectPosition ??
+                              banner.image.objectPosition ??
+                              "50% 50%",
+                          } as CSSProperties
+                        }
+                        draggable={false}
+                      />
                     </div>
                   </div>
                 </article>
