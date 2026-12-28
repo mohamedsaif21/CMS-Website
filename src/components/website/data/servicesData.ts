@@ -1,10 +1,5 @@
 import type { ServiceItem } from "../types/cms";
-
-const heroKitchen = "/assets/hero-kitchen.jpg";
-const projectHarbor = "/assets/project-harbor.jpg";
-const serviceKitchenBath = "/assets/service-kitchen-bath.jpg";
-const serviceNewBuild = "/assets/service-new-build.jpg";
-const serviceRenovation = "/assets/service-renovation.jpg";
+import { websiteImages } from "./websiteImages";
 
 /**
  * Independent Services collection (`servicesData`).
