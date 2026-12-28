@@ -50,18 +50,18 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
     <section
       id="blogs"
       aria-labelledby="blogs-heading"
-      className="bg-[#fbfaf6] px-4 py-8 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
+      className="bg-[var(--kavis-bg)] px-4 py-8 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
           <div className="max-w-3xl">
             <h1
               id="blogs-heading"
-              className="kavis-font-serif text-[1.85rem] font-medium leading-[1.15] text-[#1e1d1a] sm:text-[clamp(2.125rem,3.6vw,3rem)] sm:leading-[1.14]"
+              className="kavis-h2-section text-[var(--kavis-ink)]"
             >
               {heading.heading}
             </h1>
-            <p className="mt-3 text-[0.875rem] leading-[1.62] text-[#585249] sm:mt-4 sm:text-[1.0625rem] sm:leading-[1.7]">
+            <p className="kavis-body mt-3 text-[var(--kavis-ink-secondary)] sm:mt-4">
               {heading.description}
             </p>
           </div>
@@ -71,8 +71,8 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
         <div className="mt-7 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
           {posts.map((post, index) => (
             <FadeIn key={post.id} delayMs={(index % 3) * 50} className="h-full">
-              <article className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[#e3dcd0] bg-[#ffffff] p-3 transition-colors duration-200 hover:border-[#c9beac] sm:rounded-[22px] sm:p-3.5">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[13px] bg-[#eae3d7] sm:rounded-[16px]">
+              <article className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-3 transition-colors duration-200 hover:border-[var(--kavis-border-strong)] sm:rounded-[22px] sm:p-3.5">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[13px] bg-[var(--kavis-bg-muted)] sm:rounded-[16px]">
                   <Image
                     src={post.image.src}
                     alt={post.image.alt}
@@ -85,15 +85,15 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
                 </div>
 
                 <div className="flex flex-1 flex-col px-1 pt-3 pb-1 sm:px-1.5 sm:pt-4 sm:pb-1.5">
-                  <p className="text-[0.75rem] text-[#686157] sm:text-[0.8125rem]">
+                  <p className="text-[0.75rem] text-[var(--kavis-ink-secondary)] sm:text-[0.8125rem]">
                     {post.publishedDate}
                   </p>
 
-                  <h2 className="kavis-font-serif mt-1.5 text-[1.15rem] font-medium leading-[1.3] text-[#1e1d1a] sm:mt-2 sm:text-[1.375rem]">
+                  <h2 className="kavis-h3-card mt-1.5 text-[var(--kavis-ink)] sm:mt-2">
                     {post.title}
                   </h2>
 
-                  <p className="mt-2 text-[0.84rem] leading-[1.58] text-[#585249] sm:mt-2.5 sm:text-[0.9375rem] sm:leading-[1.64]">
+                  <p className="kavis-desc mt-2 text-[var(--kavis-ink-secondary)] sm:mt-2.5">
                     {post.excerpt}
                   </p>
 
@@ -101,7 +101,7 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
                     <button
                       type="button"
                       onClick={(e) => openPost(post, e.currentTarget)}
-                      className="inline-flex min-h-[40px] w-full items-center justify-center rounded-full border border-[#2b2925] bg-transparent px-5 py-2 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#1e1d1a] hover:text-[#fbfaf6] sm:min-h-[44px] sm:py-2.5 sm:text-[0.875rem]"
+                      className="kavis-btn-text inline-flex min-h-[40px] w-full items-center justify-center rounded-full border border-[var(--kavis-border-strong)] bg-transparent px-5 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:border-[var(--kavis-navy)] hover:bg-[var(--kavis-navy)] hover:text-[var(--kavis-surface)] sm:min-h-[44px] sm:py-2.5"
                     >
                       Read More
                     </button>
@@ -112,7 +112,7 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
           ))}
         </div>
 
-        <p className="mt-10 text-center text-[0.75rem] text-[#686157]">
+        <p className="mt-10 text-center text-[0.75rem] text-[var(--kavis-ink-secondary)]">
           {heading.demoNotice}
         </p>
       </div>
@@ -123,13 +123,13 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1b19]/65 p-4 backdrop-blur-[2px] sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--kavis-scrim)]/65 p-4 backdrop-blur-[2px] sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) closePost();
           }}
         >
-          <article className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-[#e5dfd4] bg-[#fbfaf6] shadow-xl">
-            <div className="relative aspect-[16/9] w-full bg-[#eae3d7]">
+          <article className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-[var(--kavis-border)] bg-[var(--kavis-bg)] shadow-xl">
+            <div className="relative aspect-[16/9] w-full bg-[var(--kavis-bg-muted)]">
               <Image
                 src={activePost.image.src}
                 alt={activePost.image.alt}
@@ -143,35 +143,35 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
                 type="button"
                 onClick={closePost}
                 aria-label="Close article preview"
-                className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#fbfaf6]/95 text-[#1e1d1a] transition-colors hover:bg-[#ffffff]"
+                className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--kavis-bg)]/95 text-[var(--kavis-ink)] transition-colors hover:bg-[var(--kavis-surface)]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
             <div className="p-6 sm:p-8">
-              <p className="text-[0.8125rem] text-[#686157]">
+              <p className="text-[0.8125rem] text-[var(--kavis-ink-secondary)]">
                 {activePost.publishedDate}
               </p>
 
               <h3
                 id={titleId}
-                className="kavis-font-serif mt-2 text-[1.625rem] font-medium leading-[1.25] text-[#1e1d1a] sm:text-[1.875rem]"
+                className="kavis-h2-section mt-2 text-[var(--kavis-ink)]"
               >
                 {activePost.title}
               </h3>
 
-              <div className="mt-5 space-y-4 text-[0.9375rem] leading-[1.72] text-[#585249] sm:text-[1rem]">
+              <div className="kavis-body mt-5 space-y-4 text-[var(--kavis-ink-secondary)]">
                 {activePost.bodyParagraphs.map((para, idx) => (
                   <p key={idx}>{para}</p>
                 ))}
               </div>
 
-              <div className="mt-7 flex justify-end border-t border-[#e5dfd4] pt-5">
+              <div className="mt-7 flex justify-end border-t border-[var(--kavis-border)] pt-5">
                 <button
                   type="button"
                   onClick={closePost}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#cfc7ba] px-6 py-2.5 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors hover:border-[#1e1d1a]"
+                  className="kavis-btn-text inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--kavis-border-strong)] px-6 py-2.5 text-[var(--kavis-ink)] transition-colors hover:border-[var(--kavis-ink)]"
                 >
                   Close
                 </button>
