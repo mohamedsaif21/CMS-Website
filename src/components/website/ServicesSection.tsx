@@ -60,9 +60,9 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="bg-[var(--kavis-bg-muted)] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="kavis-section bg-[var(--kavis-bg-muted)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="kavis-container">
         <FadeIn>
           <HeadingTag
             id="services-heading"
@@ -73,10 +73,10 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
         </FadeIn>
 
         {/* Exactly 5 borderless image cards — image, title, short description, View Service ONLY */}
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-7">
+        <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((service, index) => (
             <FadeIn key={service.id} delayMs={(index % 3) * 55} className="h-full">
-              <article className="relative flex aspect-[4/3.5] min-h-[250px] w-full flex-col justify-end overflow-hidden rounded-[20px] bg-[var(--kavis-scrim)] sm:aspect-[4/4.65] sm:min-h-[400px] sm:rounded-[24px]">
+              <article className="kavis-card-radius relative flex aspect-[4/3.5] min-h-[250px] w-full flex-col justify-end overflow-hidden bg-[var(--kavis-scrim)] sm:aspect-[4/4.65] sm:min-h-[400px]">
                 <Image
                   src={service.image.src}
                   alt={service.image.alt}
@@ -105,7 +105,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
                     <button
                       type="button"
                       onClick={(e) => openService(service, e.currentTarget)}
-                      className="kavis-btn-text inline-flex min-h-[40px] w-full items-center justify-center rounded-full bg-[var(--kavis-surface)] px-4 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-5 sm:py-2.5"
+                      className="kavis-btn kavis-btn-text inline-flex w-full items-center justify-center rounded-full bg-[var(--kavis-surface)] px-4 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-5 sm:py-2.5"
                     >
                       View Service
                     </button>
@@ -128,7 +128,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
             if (e.target === e.currentTarget) closeService();
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] bg-[var(--kavis-bg)] shadow-xl">
+          <div className="kavis-card-radius max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-[var(--kavis-bg)] shadow-xl">
             <div className="relative aspect-[16/9] w-full bg-[var(--kavis-bg-muted)]">
               <Image
                 src={activeService.image.src}
@@ -161,7 +161,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
                 {activeService.fullDescription}
               </p>
 
-              <div className="mt-6 rounded-[18px] bg-[var(--kavis-bg-muted)] p-4 sm:p-5">
+              <div className="kavis-card-radius mt-6 bg-[var(--kavis-bg-muted)] p-4 sm:p-5">
                 <h4 className="kavis-eyebrow">
                   What Is Included
                 </h4>

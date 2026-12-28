@@ -135,9 +135,9 @@ export function PromoBanner({ banners }: PromoBannerProps) {
   return (
     <section
       aria-label="Promotional banners"
-      className="bg-[var(--kavis-bg)] px-4 pb-10 sm:px-8 sm:pb-20 lg:px-10 lg:pb-24"
+      className="bg-[var(--kavis-bg)] pb-[var(--kavis-section-py)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="kavis-container">
         <FadeIn>
           <div
             className="relative"
@@ -164,7 +164,7 @@ export function PromoBanner({ banners }: PromoBannerProps) {
               {banners.map((banner) => (
                 <article
                   key={banner.id}
-                  className="relative w-full shrink-0 snap-center overflow-hidden rounded-[20px] bg-[var(--kavis-scrim)] sm:rounded-[30px]"
+                  className="kavis-card-radius relative w-full shrink-0 snap-center overflow-hidden bg-[var(--kavis-scrim)]"
                 >
                   <Image
                     src={banner.image.src}
@@ -194,7 +194,7 @@ export function PromoBanner({ banners }: PromoBannerProps) {
                       <Link
                         href={banner.ctaHref}
                         onClick={(e) => handleCtaClick(e, banner.ctaHref)}
-                        className="kavis-btn-text inline-flex min-h-[40px] items-center justify-center rounded-full bg-[var(--kavis-surface)] px-5 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-7 sm:py-2.5"
+                        className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full bg-[var(--kavis-surface)] px-5 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-7 sm:py-2.5"
                       >
                         {banner.ctaLabel}
                       </Link>

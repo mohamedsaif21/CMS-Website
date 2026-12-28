@@ -69,9 +69,9 @@ export function ReviewsSection({
     <section
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="border-t border-[var(--kavis-border)] bg-[var(--kavis-bg-muted)] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="kavis-section border-t border-[var(--kavis-border)] bg-[var(--kavis-bg-muted)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="kavis-container">
         <FadeIn>
           <div className="flex flex-col gap-2 sm:gap-3 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
@@ -90,15 +90,15 @@ export function ReviewsSection({
         </FadeIn>
 
         {!hasReviews ? (
-          <FadeIn className="mt-6 sm:mt-10">
-            <div className="rounded-[18px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] px-5 py-8 text-center shadow-[0_6px_24px_rgba(32,35,33,0.04)] sm:rounded-[20px] sm:px-10 sm:py-14">
+          <FadeIn className="kavis-heading-gap">
+            <div className="kavis-card-radius border border-[var(--kavis-border)] bg-[var(--kavis-surface)] px-5 py-8 text-center shadow-[0_6px_24px_rgba(32,35,33,0.04)] sm:px-10 sm:py-14">
               <p className="kavis-h3-card text-[var(--kavis-ink)]">
                 {note}
               </p>
             </div>
           </FadeIn>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {testimonials.map((item, index) => (
               <FadeIn
                 key={item.id}
@@ -106,7 +106,7 @@ export function ReviewsSection({
                 className="flex h-full flex-col"
               >
                 {/* White speech-bubble review card */}
-                <article className="relative flex flex-1 flex-col rounded-[20px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-6 shadow-[0_8px_24px_rgba(32,35,33,0.045)] sm:p-7">
+                <article className="kavis-card-radius relative flex flex-1 flex-col border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-6 shadow-[0_8px_24px_rgba(32,35,33,0.045)] sm:p-7">
                   <blockquote className="kavis-body text-[var(--kavis-ink)]">
                     {item.quote}
                   </blockquote>
