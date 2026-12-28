@@ -25,6 +25,7 @@ export function HeroSection({ content }: HeroSectionProps) {
           src={content.backgroundImage.src}
           alt={content.backgroundImage.alt}
           fill
+          unoptimized
           priority
           sizes="(max-width: 1280px) 100vw, 1280px"
           className="object-cover object-center"

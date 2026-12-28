@@ -65,21 +65,22 @@ export function ProjectsGallery({ images }: ProjectsGalleryProps) {
           </h2>
         </FadeIn>
 
-        {/* Responsive landscape image-only gallery: compact 2-col on mobile & tablet, 3-col on desktop */}
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-5 lg:grid-cols-3">
+        {/* Responsive landscape image-only gallery: 1-col mobile, 2-col tablet, 3x3 desktop */}
+        <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {images.map((image, index) => (
             <FadeIn key={`${image.alt}-${index}`} delayMs={(index % 3) * 50}>
               <button
                 type="button"
                 onClick={(e) => openPhoto(image, e.currentTarget)}
                 aria-label={`View larger image: ${image.alt}`}
-                className="relative block aspect-[4/3] w-full overflow-hidden rounded-[14px] bg-[#eae3d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8e6d51] sm:aspect-[16/10] sm:rounded-[20px]"
+                className="relative block aspect-[16/10] w-full overflow-hidden rounded-[16px] bg-[#eae3d7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8e6d51] sm:rounded-[20px]"
               >
                 <Image
                   src={image.src}
                   alt={image.alt}
                   fill
-                  sizes="(max-width: 1024px) 50vw, 33vw"
+                  unoptimized
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="object-cover"
                 />
               </button>
@@ -114,6 +115,7 @@ export function ProjectsGallery({ images }: ProjectsGalleryProps) {
               src={selectedImage.src}
               alt={selectedImage.alt}
               fill
+              unoptimized
               sizes="(max-width: 1280px) 100vw, 1024px"
               className="object-cover"
             />

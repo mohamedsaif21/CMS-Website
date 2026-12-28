@@ -1,14 +1,17 @@
 import { getImageKitClient } from "./client.impl";
 import { getImageKitMediaConfig, type ImageKitMediaConfig } from "./config";
-import { MEDIA_MAX_FILE_SIZE_BYTES } from "./constants";
 import { MediaPolicyError, MediaValidationError } from "./errors";
-import { assertAssetRoot } from "./folders";
 import {
   mediaAssetRepository,
   MediaAssetRepositoryError,
   type MediaAsset,
   type MediaAssetFinalizeInput,
 } from "./media-asset-repository.impl";
+import {
+  isRecord,
+  verifyRegisteredUploadResponse,
+  type VerifiedRegisteredUpload,
+} from "./registered-identity";
 import {
   prepareRegisteredUpload,
   type PrepareRegisteredUploadDeps,
@@ -29,10 +32,11 @@ import {
   RegisteredUploadVerificationError,
   type RegisteredUploadAssetIdentity,
   type RegisteredUploadFailure,
-  type RegisteredUploadMismatchField,
 } from "./upload-errors";
 import type { ValidatedImage } from "./validation-core";
 
+export { verifyRegisteredUploadResponse };
+export type { VerifiedRegisteredUpload } from "./registered-identity";
 export {
   RegisteredUploadError,
   RegisteredUploadValidationError,
@@ -59,18 +63,6 @@ export type RegisteredUploadProvider = {
     params: RegisteredUploadProviderParams,
     options: { maxRetries: 0 },
   ) => Promise<unknown>;
-};
-
-export type VerifiedRegisteredUpload = {
-  fileId: string;
-  name: string;
-  filePath: string;
-  url: string;
-  thumbnailUrl?: string;
-  fileType?: string;
-  size: number;
-  width: number;
-  height: number;
 };
 
 export type FinalizedRegisteredUpload = {
@@ -113,384 +105,6 @@ function identityOf(
   return { fileKey: preparation.fileKey, fileName: preparation.fileName };
 }
 
-function mismatch(
-  field: RegisteredUploadMismatchField,
-  message: string,
-  kind: "malformed_response" | "identity_mismatch",
-  preparation: RegisteredUploadPreparation,
-): never {
-  const options = { field, message, identity: identityOf(preparation) };
-  if (kind === "malformed_response") {
-    throw new RegisteredUploadMalformedResponseError(options);
-  }
-  throw new RegisteredUploadIdentityMismatchError(options);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function requireProviderFileId(
-  value: unknown,
-  expectedExisting: string | null,
-  preparation: RegisteredUploadPreparation,
-): string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 255 || value !== value.trim()) {
-    mismatch(
-      "fileId",
-      "Provider response fileId must be a non-empty string of at most 255 characters",
-      "malformed_response",
-      preparation,
-    );
-  }
-  if (expectedExisting !== null && value !== expectedExisting) {
-    mismatch(
-      "fileId",
-      "Provider response fileId does not match the registered asset",
-      "identity_mismatch",
-      preparation,
-    );
-  }
-  return value;
-}
-
-function requireExactString(
-  value: unknown,
-  expected: string,
-  field: "name" | "filePath",
-  preparation: RegisteredUploadPreparation,
-): string {
-  if (typeof value !== "string") {
-    mismatch(
-      field,
-      `Provider response ${field} must be a string`,
-      "malformed_response",
-      preparation,
-    );
-  }
-  if (value !== expected) {
-    mismatch(
-      field,
-      `Provider response ${field} does not match the registered upload identity`,
-      "identity_mismatch",
-      preparation,
-    );
-  }
-  return value;
-}
-
-function requireExactInt(
-  value: unknown,
-  expected: number,
-  field: "size" | "width" | "height",
-  preparation: RegisteredUploadPreparation,
-): number {
-  if (typeof value !== "number" || !Number.isInteger(value)) {
-    mismatch(
-      field,
-      `Provider response ${field} must be an integer`,
-      "malformed_response",
-      preparation,
-    );
-  }
-  if (value !== expected) {
-    mismatch(
-      field,
-      `Provider response ${field} does not match the validated image metadata`,
-      "identity_mismatch",
-      preparation,
-    );
-  }
-  return value;
-}
-
-type ConfiguredEndpoint = {
-  origin: string;
-  prefix: string;
-  rootFolder: string;
-};
-
-function parseConfiguredEndpoint(
-  config: ImageKitMediaConfig,
-): ConfiguredEndpoint {
-  const rootFolder = assertAssetRoot(config.rootFolder);
-  let endpoint: URL;
-  try {
-    endpoint = new URL(config.urlEndpoint);
-  } catch {
-    throw new MediaPolicyError({
-      code: "MEDIA_INVALID_FOLDER",
-      status: 500,
-      message: "Invalid ImageKit URL endpoint configuration",
-    });
-  }
-  if (
-    endpoint.protocol !== "https:" ||
-    endpoint.username ||
-    endpoint.password ||
-    endpoint.search ||
-    endpoint.hash
-  ) {
-    throw new MediaPolicyError({
-      code: "MEDIA_INVALID_FOLDER",
-      status: 500,
-      message: "Invalid ImageKit URL endpoint configuration",
-    });
-  }
-  const prefix = endpoint.pathname.replace(/\/+$/, "");
-  if (prefix.includes("..") || prefix.includes("\\")) {
-    throw new MediaPolicyError({
-      code: "MEDIA_INVALID_FOLDER",
-      status: 500,
-      message: "Invalid ImageKit URL endpoint configuration",
-    });
-  }
-  return { origin: endpoint.origin, prefix, rootFolder };
-}
-
-function isNumericUpdatedAt(value: string): boolean {
-  return /^[0-9]+$/.test(value);
-}
-
-const ALLOWED_THUMBNAIL_PATH_TRANSFORMATIONS = new Set([
-  "n-ik_ml_thumbnail",
-]);
-
-function isSafeTransformationValue(value: string): boolean {
-  // Conservative ImageKit transformation string: allow common chars, no spaces/controls.
-  return value.length > 0 && value.length <= 1024 && /^[A-Za-z0-9,:\-_=.%]+$/.test(value);
-}
-
-function isDocumentedThumbnailPath(
-  pathname: string,
-  endpointPrefix: string,
-  expectedPath: string,
-): boolean {
-  const transformPrefix = `${endpointPrefix}/tr:`;
-  if (!pathname.startsWith(transformPrefix)) return false;
-  const remainder = pathname.slice(transformPrefix.length);
-  const separator = remainder.indexOf("/");
-  if (separator < 0) return false;
-  const transformation = remainder.slice(0, separator);
-  const assetPath = remainder.slice(separator);
-  return (
-    ALLOWED_THUMBNAIL_PATH_TRANSFORMATIONS.has(transformation) &&
-    assetPath === expectedPath
-  );
-}
-
-function assertAllowedQueryParams(
-  parsed: URL,
-  field: "url" | "thumbnailUrl",
-  preparation: RegisteredUploadPreparation,
-): void {
-  const keys = Array.from(parsed.searchParams.keys());
-  const uniqueKeys = new Set(keys);
-  if (keys.length !== uniqueKeys.size) {
-    mismatch(
-      field,
-      `Provider response ${field} contains duplicate query parameters`,
-      "identity_mismatch",
-      preparation,
-    );
-  }
-
-  for (const key of uniqueKeys) {
-    const values = parsed.searchParams.getAll(key);
-    if (values.length !== 1) {
-      mismatch(
-        field,
-        `Provider response ${field} contains malformed query parameters`,
-        "identity_mismatch",
-        preparation,
-      );
-    }
-    const value = values[0];
-    if (field === "url") {
-      if (key !== "updatedAt" || !isNumericUpdatedAt(value)) {
-        mismatch(
-          field,
-          `Provider response ${field} contains unsupported query parameters`,
-          "identity_mismatch",
-          preparation,
-        );
-      }
-    } else {
-      const allowedThumbnailKey =
-        (key === "tr" && isSafeTransformationValue(value)) ||
-        (key === "updatedAt" && isNumericUpdatedAt(value));
-      if (!allowedThumbnailKey) {
-        mismatch(
-          field,
-          `Provider response ${field} contains unsupported query parameters`,
-          "identity_mismatch",
-          preparation,
-        );
-      }
-    }
-  }
-}
-
-function requireConfiguredHttpsUrl(
-  value: unknown,
-  endpoint: ConfiguredEndpoint,
-  expectedPath: string,
-  field: "url" | "thumbnailUrl",
-  preparation: RegisteredUploadPreparation,
-): string {
-  if (typeof value !== "string" || value.length === 0) {
-    mismatch(
-      field,
-      `Provider response ${field} must be a non-empty https URL`,
-      "malformed_response",
-      preparation,
-    );
-  }
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    mismatch(
-      field,
-      `Provider response ${field} must be a valid https URL`,
-      "malformed_response",
-      preparation,
-    );
-  }
-  const directPath = `${endpoint.prefix}${expectedPath}`;
-  const pathnameMatches =
-    parsed.pathname === directPath ||
-    (field === "thumbnailUrl" &&
-      isDocumentedThumbnailPath(parsed.pathname, endpoint.prefix, expectedPath));
-  if (
-    parsed.protocol !== "https:" ||
-    parsed.username ||
-    parsed.password ||
-    parsed.origin !== endpoint.origin ||
-    !pathnameMatches
-  ) {
-    mismatch(
-      field,
-      `Provider response ${field} is not owned by the configured ImageKit endpoint or expected asset path`,
-      "identity_mismatch",
-      preparation,
-    );
-  }
-  if (parsed.hash) {
-    mismatch(
-      field,
-      `Provider response ${field} must not contain a URL fragment`,
-      "identity_mismatch",
-      preparation,
-    );
-  }
-  if (parsed.search) {
-    assertAllowedQueryParams(parsed, field, preparation);
-  }
-  return parsed.toString();
-}
-
-export function verifyRegisteredUploadResponse(
-  response: unknown,
-  preparation: RegisteredUploadPreparation,
-  config: ImageKitMediaConfig = getImageKitMediaConfig(),
-): VerifiedRegisteredUpload {
-  const endpoint = parseConfiguredEndpoint(config);
-  if (!preparation.filePath.startsWith(`${endpoint.rootFolder}/`)) {
-    mismatch(
-      "filePath",
-      "Registered upload filePath is outside the configured root folder",
-      "identity_mismatch",
-      preparation,
-    );
-  }
-  if (!isRecord(response)) {
-    mismatch(
-      "fileId",
-      "Provider upload response must be an object",
-      "malformed_response",
-      preparation,
-    );
-  }
-
-  const fileId = requireProviderFileId(
-    response.fileId,
-    preparation.asset.fileId,
-    preparation,
-  );
-  const name = requireExactString(
-    response.name,
-    preparation.fileName,
-    "name",
-    preparation,
-  );
-  const filePath = requireExactString(
-    response.filePath,
-    preparation.filePath,
-    "filePath",
-    preparation,
-  );
-  const url = requireConfiguredHttpsUrl(
-    response.url,
-    endpoint,
-    preparation.filePath,
-    "url",
-    preparation,
-  );
-  const size = requireExactInt(
-    response.size,
-    preparation.validatedImage.sizeBytes,
-    "size",
-    preparation,
-  );
-  if (size > MEDIA_MAX_FILE_SIZE_BYTES) {
-    mismatch(
-      "size",
-      "Provider response size exceeds the maximum allowed size",
-      "identity_mismatch",
-      preparation,
-    );
-  }
-  const width = requireExactInt(
-    response.width,
-    preparation.validatedImage.width,
-    "width",
-    preparation,
-  );
-  const height = requireExactInt(
-    response.height,
-    preparation.validatedImage.height,
-    "height",
-    preparation,
-  );
-
-  let thumbnailUrl: string | undefined;
-  if (response.thumbnailUrl !== undefined && response.thumbnailUrl !== null) {
-    thumbnailUrl = requireConfiguredHttpsUrl(
-      response.thumbnailUrl,
-      endpoint,
-      preparation.filePath,
-      "thumbnailUrl",
-      preparation,
-    );
-  }
-  const fileType =
-    typeof response.fileType === "string" && response.fileType.trim().length > 0
-      ? response.fileType.trim()
-      : undefined;
-
-  return {
-    fileId,
-    name,
-    filePath,
-    url,
-    thumbnailUrl,
-    fileType,
-    size,
-    width,
-    height,
-  };
-}
 
 function hasPrismaCode(error: unknown, code: string): boolean {
   return (

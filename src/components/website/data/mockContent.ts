@@ -1,5 +1,6 @@
 import { projectsData } from "./projectsData";
 import { servicesData } from "./servicesData";
+import { websiteImages } from "./websiteImages";
 import type { WebsiteContent } from "../types/cms";
 
 const heroKitchen = "/assets/hero-kitchen.jpg";
@@ -15,9 +16,7 @@ const afterPlaceholder = "/assets/after-placeholder.jpg";
 
 /**
  * Centralized CMS-ready local mock data.
- * Organized clearly by domain: Site/Contact, Hero, About & Before/After,
- * Services (5 exact), Projects (5 exact), Blogs (demo articles), Reviews, Booking.
- * Do not invent genuine customer reviews, awards, or project statistics.
+ * All image references resolve through `websiteImages.ts` -> `/images/website/...`.
  */
 export const mockWebsiteContent: WebsiteContent = {
   site: {
@@ -25,22 +24,20 @@ export const mockWebsiteContent: WebsiteContent = {
     brandTagline: "Home renovation, kitchens, bathrooms, and waterproofing.",
     headerCtaLabel: "Book Now",
     headerCtaHref: "/booking",
-    contactEmail: "hello@example.com",
+    contactEmail: "kavisconstructions16@gmail.com",
     contactPhone: "+91 97911 57516",
     studioAddress:
       "30/47, 4th Main Road, Near Jasmine Parcel Service, CIT Nagar East, CIT Nagar, Nandanam, Chennai, Tamil Nadu – 600035.",
     addressMapUrl:
       "https://www.google.com/maps/search/?api=1&query=30%2F47%2C+4th+Main+Road%2C+Near+Jasmine+Parcel+Service%2C+CIT+Nagar+East%2C+CIT+Nagar%2C+Nandanam%2C+Chennai%2C+Tamil+Nadu+600035",
     officeHours: "Monday – Saturday, by appointment",
-    socialLinks: [
-      { platform: "Instagram", label: "Instagram", href: "/booking" },
-      { platform: "Facebook", label: "Facebook", href: "/booking" },
-      { platform: "Pinterest", label: "Pinterest", href: "/#projects" },
-    ],
-    copyrightText: "© 2026 KAVI'S Construction and Renovation. All rights reserved.",
+    // Populate only with actual public social profile URLs via CMS.
+    socialLinks: [],
+    copyrightText:
+      "Copyright © 2026 KAVI'S Construction and Renovation. All Rights Reserved.",
   },
 
-  // Header navigation: Home, About, Services, Projects, Reviews scroll on `/`; ONLY Blogs & Book Now open separate pages
+  // Home, About, Services, Projects, Reviews scroll on `/`; ONLY Blogs & Book Now open separate pages
   navigation: [
     { id: "home", label: "Home", href: "/#home" },
     { id: "about", label: "About", href: "/#about" },
@@ -56,10 +53,7 @@ export const mockWebsiteContent: WebsiteContent = {
     subheadline:
       "From kitchen and bathroom upgrades to complete home renovations, we create comfortable spaces built around your lifestyle.",
     primaryCta: { label: "Explore Our Work", href: "/#projects" },
-    backgroundImage: {
-      src: heroResidence,
-      alt: "Modern renovated home with warm timber soffits, natural stone walls, and glowing glass doors at dusk",
-    },
+    backgroundImage: websiteImages.home.hero,
   },
 
   about: {
@@ -67,10 +61,12 @@ export const mockWebsiteContent: WebsiteContent = {
     pageHeading: "Careful renovation work built for everyday living.",
     pageDescription:
       "We focus on five core services with clear planning, reliable waterproofing, and neat finishes.",
-    sectionEyebrow: "About Us",
+    sectionEyebrow: "ABOUT US",
     sectionHeading: "About KAVI'S Construction and Renovation",
     paragraphs: [
-      "We help homeowners improve their spaces through quality renovation, careful planning and reliable workmanship.",
+      "KAVI'S Construction and Renovation helps homeowners create better living spaces through quality construction and renovation services. We focus on careful planning, reliable workmanship and practical designs that make every home comfortable and beautiful.",
+      "We provide home renovation, bathroom renovation, kitchen renovation, waterproofing and full house renovation services. From small improvements to complete home transformations, we handle every project with attention to detail.",
+      "Our goal is simple: to deliver quality work, use reliable materials and complete every project with customer satisfaction in mind.",
     ],
     approachTitle: "Our Renovation Approach",
     approachPoints: [
@@ -90,29 +86,17 @@ export const mockWebsiteContent: WebsiteContent = {
       description:
         "We prepare every surface properly before final finishes go on.",
     },
-    primaryImage: {
-      src: serviceRenovation,
-      alt: "Warm renovated living room with natural light and stone fireplace",
-    },
+    primaryImage: websiteImages.services.homeRenovation,
     beforeAfter: {
       id: "ba-kitchen-living",
-      projectTitle: "Sample Kitchen & Living Transformation",
+      projectTitle: "Sample House Renovation Transformation",
       category: "Full House Renovation",
       description:
-        "Drag the divider horizontally to compare the raw framing stage with the finished open kitchen and living space. Replace with your own matched CMS photos anytime.",
+        "Drag the divider horizontally to compare the house before and after renovation.",
       beforeLabel: "Before",
       afterLabel: "After",
-      beforeImage: {
-        src: beforePlaceholder,
-        alt: "Original house under construction showing scaffolding, concrete frame, and balcony structure",
-        objectPosition: "50% 100%",
-      },
-      afterImage: {
-        src: afterPlaceholder,
-        alt: "Completed house showing finished cream facade, brown balcony frame, glass railing, and canopy",
-        objectPosition: "50% 96%",
-      },
-      note: "Preview comparison imagery — replace with matched site photos via the Admin CMS.",
+      beforeImage: websiteImages.about.before,
+      afterImage: websiteImages.about.after,
     },
     values: [
       {
@@ -142,8 +126,19 @@ export const mockWebsiteContent: WebsiteContent = {
     ],
   },
 
-  // Genuine client company names only — populated via the Admin CMS.
-  clients: [],
+  // Client showcase — actual client company names; optional `logo` image can be attached via CMS.
+  clientsHeading: {
+    heading: "Trusted by Our Clients",
+    description:
+      "Building lasting relationships through quality work and reliable service.",
+  },
+  clients: [
+    { id: "client-vision", name: "Vision" },
+    { id: "client-product", name: "Product" },
+    { id: "client-sitemark", name: "Sitemark" },
+    { id: "client-nextmove", name: "Nextmove" },
+    { id: "client-network", name: "Network" },
+  ],
 
   servicesHeading: {
     eyebrow: "What We Do",
@@ -170,7 +165,7 @@ export const mockWebsiteContent: WebsiteContent = {
     ],
   },
 
-  // Independent collection using 5 completely unique photographs (zero overlap with Services)
+  // Independent collection using 9 completely unique photographs (zero overlap with Services)
   projects: projectsData,
 
   // CMS-ready promotional banners (Poster 2 is demonstration content — no invented discounts/prices)
@@ -182,10 +177,7 @@ export const mockWebsiteContent: WebsiteContent = {
         "Let's transform your home with thoughtful design and quality workmanship.",
       ctaLabel: "Explore Our Services",
       ctaHref: "/#services",
-      image: {
-        src: projectCourtyard,
-        alt: "Modern courtyard home renovation with warm wood cladding and large glass windows",
-      },
+      image: websiteImages.banners.homeRenovationOffer,
     },
     {
       id: "promo-new-year",
@@ -194,10 +186,7 @@ export const mockWebsiteContent: WebsiteContent = {
         "Give your home a fresh new look with our renovation services.",
       ctaLabel: "Book Your Consultation",
       ctaHref: "/booking",
-      image: {
-        src: projectRidge,
-        alt: "Contemporary stone and timber renovated residence surrounded by greenery",
-      },
+      image: websiteImages.banners.newYearOffer,
       isDemoContent: true,
     },
   ],
@@ -211,7 +200,7 @@ export const mockWebsiteContent: WebsiteContent = {
       "Demonstration content for layout preview only. Final articles will be managed through the Admin CMS.",
   },
 
-  // 5 demonstration articles — clearly tagged `isDemoContent: true`
+  // Demo articles referencing centralized public images (ready for Admin CMS `/images/website/blogs/`)
   blogs: [
     {
       id: "blog-full-house",
@@ -220,16 +209,13 @@ export const mockWebsiteContent: WebsiteContent = {
       category: "Full House Renovation",
       publishedDate: "Demo Article · Dec 2026",
       excerpt:
-        "Setting room priorities, selecting materials early, and keeping a simple checklist helps whole-home work stay calm and organized.",
+        "Setting room priorities, selecting materials early, and keeping a simple checklist help whole-home work stay calm and organized.",
       bodyParagraphs: [
         "Demonstration content prepared for layout preview. A full house renovation runs more smoothly when you list essential repairs first, followed by layout updates and final finishes.",
         "Deciding major materials—such as flooring, bathroom tiles, and kitchen cabinetry—before site work begins helps prevent delays while crews are scheduled.",
         "Keeping a modest contingency buffer allows unexpected repairs behind older walls or under floors to be handled properly.",
       ],
-      image: {
-        src: projectHarbor,
-        alt: "Bright renovated full house interior looking out to a green garden",
-      },
+      image: websiteImages.projects.project05,
       featured: true,
       isDemoContent: true,
     },
@@ -246,10 +232,7 @@ export const mockWebsiteContent: WebsiteContent = {
         "Good daylight and clear walkways often make a bigger impact than adding extra furniture or decorative trim.",
         "Review sample flooring and wall finishes inside the actual room during morning and evening light before placing final orders.",
       ],
-      image: {
-        src: serviceRenovation,
-        alt: "Warm renovated living room with natural light and stone fireplace",
-      },
+      image: websiteImages.projects.project01,
       isDemoContent: true,
     },
     {
@@ -265,10 +248,7 @@ export const mockWebsiteContent: WebsiteContent = {
         "Recessed shower shelves and floating vanities keep everyday bottles off the floor and make weekly cleaning easier.",
         "Choose matte or lightly textured floor tiles for comfortable grip in wet areas.",
       ],
-      image: {
-        src: serviceKitchenBath,
-        alt: "Clean renovated stone bathroom with vessel sink and matte black faucet",
-      },
+      image: websiteImages.projects.project02,
       isDemoContent: true,
     },
     {
@@ -278,16 +258,13 @@ export const mockWebsiteContent: WebsiteContent = {
       category: "Kitchen Renovation",
       publishedDate: "Demo Article · Dec 2026",
       excerpt:
-        "Clear counter space between sink, stove, and storage helps any kitchen feel easy and pleasant for daily cooking.",
+        "Clear counter space between the sink, stove, and storage helps any kitchen feel easy to use for daily cooking.",
       bodyParagraphs: [
         "Demonstration content prepared for layout preview. Focus first on comfortable spacing between cooking, washing, and food prep zones.",
         "Deep drawers for pots and pantry goods are often easier to reach than low shelves behind hinged doors.",
         "Pick durable countertop surfaces that wipe clean quickly and stand up well to everyday heat and spills.",
       ],
-      image: {
-        src: heroKitchen,
-        alt: "Bright renovated kitchen with wooden island and white cabinets",
-      },
+      image: websiteImages.projects.project03,
       isDemoContent: true,
     },
     {
@@ -303,10 +280,7 @@ export const mockWebsiteContent: WebsiteContent = {
         "Effective waterproofing always begins with clean surface preparation, crack repair, and sealed corners around floor drains and walls.",
         "Checking exterior balconies, terraces, and wall bases before monsoon season keeps interior rooms dry year-round.",
       ],
-      image: {
-        src: serviceNewBuild,
-        alt: "Sealed exterior concrete home base and stone terrace edge",
-      },
+      image: websiteImages.projects.project04,
       isDemoContent: true,
     },
   ],
@@ -347,7 +321,7 @@ export const mockWebsiteContent: WebsiteContent = {
 
   footer: {
     summary:
-      "Focused on home renovation, bathroom renovation, kitchen renovation, waterproofing, and full house renovation.",
+      "Quality construction and renovation services for better living spaces.",
     exploreLinks: [
       { id: "f-home", label: "Home", href: "/#home" },
       { id: "f-about", label: "About", href: "/#about" },
@@ -355,7 +329,6 @@ export const mockWebsiteContent: WebsiteContent = {
       { id: "f-projects", label: "Projects", href: "/#projects" },
       { id: "f-blogs", label: "Blogs", href: "/blogs" },
       { id: "f-reviews", label: "Reviews", href: "/#reviews" },
-      { id: "f-booking", label: "Book Now", href: "/booking" },
     ],
     serviceLinks: [
       { label: "Home Renovation", href: "/#services" },
@@ -364,9 +337,7 @@ export const mockWebsiteContent: WebsiteContent = {
       { label: "Waterproofing", href: "/#services" },
       { label: "Full House Renovation", href: "/#services" },
     ],
-    legalLinks: [
-      { label: "Privacy Policy", href: "/booking" },
-      { label: "Terms of Use", href: "/booking" },
-    ],
+    // Add Privacy Policy / Terms links only once dedicated pages exist.
+    legalLinks: [],
   },
 };
