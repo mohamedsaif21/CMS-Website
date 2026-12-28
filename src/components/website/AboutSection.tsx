@@ -22,12 +22,10 @@ export function AboutSection({ content }: AboutSectionProps) {
 
           {/* Right: About KAVI'S Construction and Renovation */}
           <FadeIn delayMs={70} className="max-w-[600px]">
-            <p className="kavis-eyebrow mb-3">
-              {content.sectionEyebrow}
-            </p>
+            <p className="kavis-eyebrow">{content.sectionEyebrow}</p>
             <h2
               id="about-heading"
-              className="kavis-h2-section text-[var(--kavis-ink)]"
+              className="kavis-h2-section mt-3 text-[var(--kavis-ink)]"
             >
               {content.sectionHeading}
             </h2>

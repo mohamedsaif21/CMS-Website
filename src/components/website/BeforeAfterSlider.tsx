@@ -62,7 +62,7 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       className="relative aspect-[5/4] w-full select-none touch-none sm:aspect-[4/3]"
     >
       {/* Rounded clipped image stack (exact matching dimensions) */}
-      <div className="kavis-card-radius relative h-full w-full overflow-hidden bg-[var(--kavis-scrim)]">
+      <div className="kavis-card-radius relative h-full w-full overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-scrim)]">
         {/* After Image (Full right base layer) */}
         {afterError ? (
           <div className="flex h-full w-full items-center justify-center bg-[var(--kavis-scrim)] px-6 text-center text-sm text-[var(--kavis-border)]">
@@ -144,9 +144,9 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       <div
         aria-hidden="true"
         style={{ left: `${position}%` }}
-        className="pointer-events-none absolute top-1/2 z-20 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--kavis-gold)] bg-[var(--kavis-navy)] text-[var(--kavis-gold)] shadow-md sm:h-12 sm:w-12"
+        className="pointer-events-none absolute top-1/2 z-20 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--kavis-gold)] bg-[var(--kavis-navy)] text-[var(--kavis-gold)] sm:h-12 sm:w-12"
       >
-        <MoveHorizontal className="h-4 w-4 sm:h-5 sm:w-5" />
+        <MoveHorizontal className="h-5 w-5" />
       </div>
 
       {/* Accessible controlled full-width range input (0–100%) */}
