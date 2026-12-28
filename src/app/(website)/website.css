@@ -1,22 +1,70 @@
 /* Scoped styles exclusively for src/app/(website)/ routes. */
 
 .kavis-website {
-  --kavis-bg: #fbfaf6;
-  --kavis-bg-muted: #f5f1ea;
-  --kavis-surface: #ffffff;
-  --kavis-surface-warm: #fbfaf6;
-  --kavis-border: #e5dfd4;
-  --kavis-border-strong: #cfc7ba;
-  --kavis-ink: #1e1d1a;
-  --kavis-ink-secondary: #585249;
-  --kavis-ink-muted: #686157;
-  --kavis-accent: #1e1d1a;
-  --kavis-accent-hover: #8e6d51;
-  --kavis-bronze: #8e6d51;
-  --kavis-footer-bg: #1c1b19;
-  --kavis-footer-ink: #f1ede5;
-  --kavis-footer-muted: #c2bbb0;
-  --kavis-footer-border: #33312d;
+  /* Core Approved Brand & Surface Palette */
+  --kavis-navy: #0C1233;
+  --kavis-gold: #D4AF37;
+  --kavis-bg: #FAF8F3;
+  --kavis-bg-muted: #EEEAE1;
+  --kavis-ink: #202321;
+  --kavis-ink-secondary: #666963;
+  --kavis-surface: #FFFFFF;
+  --kavis-border: #E5DFD4;
+
+  /* Derived Interactive, Overlay & Surface Tokens */
+  --kavis-navy-hover: color-mix(in srgb, var(--kavis-navy) 85%, var(--kavis-surface));
+  --kavis-navy-surface: color-mix(in srgb, var(--kavis-navy) 94%, var(--kavis-surface));
+  --kavis-navy-deep: color-mix(in srgb, var(--kavis-navy) 84%, #000000);
+  --kavis-gold-hover: color-mix(in srgb, var(--kavis-gold) 80%, var(--kavis-surface));
+  --kavis-gold-border: color-mix(in srgb, var(--kavis-gold) 32%, transparent);
+  --kavis-gold-border-subtle: color-mix(in srgb, var(--kavis-gold) 20%, transparent);
+  --kavis-gold-tint: color-mix(in srgb, var(--kavis-gold) 10%, transparent);
+  --kavis-gold-grid: color-mix(in srgb, var(--kavis-gold) 5%, transparent);
+  --kavis-border-strong: color-mix(in srgb, var(--kavis-border) 78%, var(--kavis-ink));
+  --kavis-surface-hover: var(--kavis-bg-muted);
+  --kavis-header-bg: color-mix(in srgb, var(--kavis-bg) 80%, transparent);
+  --kavis-header-mobile-bg: color-mix(in srgb, var(--kavis-bg) 94%, transparent);
+  --kavis-header-border: color-mix(in srgb, var(--kavis-ink) 8%, transparent);
+  --kavis-header-shadow: color-mix(in srgb, var(--kavis-ink) 5%, transparent);
+  --kavis-scrim: var(--kavis-ink);
+  --kavis-ink-on-dark: var(--kavis-bg);
+  --kavis-ink-on-dark-muted: color-mix(in srgb, var(--kavis-bg) 84%, transparent);
+  --kavis-dot-inactive: color-mix(in srgb, var(--kavis-ink-secondary) 45%, var(--kavis-bg));
+  --kavis-dot-inactive-hover: var(--kavis-ink-secondary);
+  --kavis-accent: var(--kavis-navy);
+  --kavis-accent-hover: var(--kavis-navy-hover);
+
+  /* Preserved Semantic Status Tokens */
+  --kavis-status-error: #9E3B2E;
+  --kavis-status-rating: #12A673;
+  --kavis-status-success: #2E6B47;
+  --kavis-status-success-bg: #EDF5F0;
+  --kavis-status-success-border: #C7DFCE;
+
+  /* Scoped Responsive Typography Tokens */
+  --kavis-text-hero: clamp(2.25rem, 4.2vw, 3.75rem);
+  --kavis-leading-hero: 1.1;
+  --kavis-tracking-hero: -0.02em;
+
+  --kavis-text-h2: clamp(1.75rem, 2.8vw, 2.5rem);
+  --kavis-leading-h2: 1.18;
+  --kavis-tracking-h2: -0.015em;
+
+  --kavis-text-h3: clamp(1.25rem, 1.5vw, 1.5rem);
+  --kavis-leading-h3: 1.26;
+  --kavis-tracking-h3: -0.01em;
+
+  --kavis-text-body: clamp(0.9375rem, 1vw, 1rem);
+  --kavis-leading-body: 1.65;
+
+  --kavis-text-desc: 0.875rem;
+  --kavis-leading-desc: 1.58;
+
+  --kavis-text-btn: 0.875rem;
+  --kavis-tracking-btn: 0.015em;
+
+  --kavis-text-eyebrow: clamp(0.6875rem, 0.75vw, 0.75rem);
+  --kavis-tracking-eyebrow: 0.14em;
 
   background-color: var(--kavis-bg);
   color: var(--kavis-ink);
@@ -70,12 +118,12 @@
 
 /* Accessible focus outlines */
 .kavis-website :focus-visible {
-  outline: 2px solid var(--kavis-bronze);
+  outline: 2px solid var(--kavis-navy);
   outline-offset: 2px;
 }
 
 .kavis-website footer :focus-visible {
-  outline: 2px solid #d7cbb8;
+  outline: 2px solid var(--kavis-gold);
   outline-offset: 2px;
 }
 
@@ -106,14 +154,62 @@
   }
 }
 
-/* Consistent label typography (12–14px) */
+/* Standardized Scoped Typography Classes */
+.kavis-h1-hero {
+  font-family: var(--font-kavis-serif), Georgia, Cambria, "Times New Roman", serif;
+  font-size: var(--kavis-text-hero);
+  font-weight: 600;
+  line-height: var(--kavis-leading-hero);
+  letter-spacing: var(--kavis-tracking-hero);
+  text-wrap: balance;
+}
+
+.kavis-h2-section {
+  font-family: var(--font-kavis-serif), Georgia, Cambria, "Times New Roman", serif;
+  font-size: var(--kavis-text-h2);
+  font-weight: 500;
+  line-height: var(--kavis-leading-h2);
+  letter-spacing: var(--kavis-tracking-h2);
+  text-wrap: balance;
+}
+
+.kavis-h3-card {
+  font-family: var(--font-kavis-serif), Georgia, Cambria, "Times New Roman", serif;
+  font-size: var(--kavis-text-h3);
+  font-weight: 500;
+  line-height: var(--kavis-leading-h3);
+  letter-spacing: var(--kavis-tracking-h3);
+}
+
+.kavis-body {
+  font-family: var(--font-kavis-sans), system-ui, -apple-system, sans-serif;
+  font-size: var(--kavis-text-body);
+  font-weight: 400;
+  line-height: var(--kavis-leading-body);
+}
+
+.kavis-desc {
+  font-family: var(--font-kavis-sans), system-ui, -apple-system, sans-serif;
+  font-size: var(--kavis-text-desc);
+  font-weight: 400;
+  line-height: var(--kavis-leading-desc);
+}
+
+.kavis-btn-text {
+  font-family: var(--font-kavis-sans), system-ui, -apple-system, sans-serif;
+  font-size: var(--kavis-text-btn);
+  font-weight: 500;
+  letter-spacing: var(--kavis-tracking-btn);
+}
+
+/* Consistent eyebrow label typography (11–12px) */
 .kavis-eyebrow {
   font-family: var(--font-kavis-sans), system-ui, sans-serif;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  font-size: var(--kavis-text-eyebrow);
+  font-weight: 600;
+  letter-spacing: var(--kavis-tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--kavis-bronze);
+  color: var(--kavis-navy);
 }
 
 /* Underlined clean editorial form inputs */
@@ -131,7 +227,7 @@
 }
 
 .kavis-input::placeholder {
-  color: #847d72;
+  color: var(--kavis-ink-secondary);
 }
 
 .kavis-input:hover {
@@ -145,6 +241,6 @@
 }
 
 .kavis-input[aria-invalid="true"] {
-  border-bottom-color: #9e3b2e;
-  box-shadow: 0 1px 0 0 #9e3b2e;
+  border-bottom-color: var(--kavis-status-error);
+  box-shadow: 0 1px 0 0 var(--kavis-status-error);
 }

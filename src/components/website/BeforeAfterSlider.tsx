@@ -62,10 +62,10 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       className="relative aspect-[5/4] w-full select-none touch-none sm:aspect-[4/3]"
     >
       {/* Rounded clipped image stack (exact matching dimensions) */}
-      <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-[#1e1d1a]">
+      <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-[var(--kavis-scrim)]">
         {/* After Image (Full right base layer) */}
         {afterError ? (
-          <div className="flex h-full w-full items-center justify-center bg-[#2c2a26] px-6 text-center text-sm text-[#e5dfd4]">
+          <div className="flex h-full w-full items-center justify-center bg-[var(--kavis-scrim)] px-6 text-center text-sm text-[var(--kavis-border)]">
             After image unavailable
           </div>
         ) : (
@@ -97,7 +97,7 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
           style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         >
           {beforeError ? (
-            <div className="flex h-full w-full items-center justify-center bg-[#3a3630] px-6 text-center text-sm text-[#e5dfd4]">
+            <div className="flex h-full w-full items-center justify-center bg-[var(--kavis-scrim)] px-6 text-center text-sm text-[var(--kavis-border)]">
               Before image unavailable
             </div>
           ) : (
@@ -125,10 +125,10 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
         </div>
 
         {/* Simple BEFORE / AFTER Labels Inside Image */}
-        <span className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-[#1b1a17]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[#ffffff] uppercase">
+        <span className="pointer-events-none absolute top-4 left-4 z-10 rounded-full bg-[var(--kavis-scrim)]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[var(--kavis-surface)] uppercase">
           {comparison.beforeLabel}
         </span>
-        <span className="pointer-events-none absolute top-4 right-4 z-10 rounded-full bg-[#1b1a17]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[#ffffff] uppercase">
+        <span className="pointer-events-none absolute top-4 right-4 z-10 rounded-full bg-[var(--kavis-scrim)]/75 px-3.5 py-1 text-[0.75rem] font-medium tracking-[0.06em] text-[var(--kavis-surface)] uppercase">
           {comparison.afterLabel}
         </span>
 
@@ -136,7 +136,7 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
         <div
           aria-hidden="true"
           style={{ left: `${position}%` }}
-          className="pointer-events-none absolute top-0 bottom-0 z-20 w-[2px] -translate-x-1/2 bg-[#e5bc73]"
+          className="pointer-events-none absolute top-0 bottom-0 z-20 w-[2px] -translate-x-1/2 bg-[var(--kavis-gold)]"
         />
       </div>
 
@@ -144,7 +144,7 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       <div
         aria-hidden="true"
         style={{ left: `${position}%` }}
-        className="pointer-events-none absolute top-1/2 z-20 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#e5bc73] bg-[#161513] text-[#e5bc73] shadow-md sm:h-12 sm:w-12"
+        className="pointer-events-none absolute top-1/2 z-20 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--kavis-gold)] bg-[var(--kavis-navy)] text-[var(--kavis-gold)] shadow-md sm:h-12 sm:w-12"
       >
         <MoveHorizontal className="h-4 w-4 sm:h-5 sm:w-5" />
       </div>
