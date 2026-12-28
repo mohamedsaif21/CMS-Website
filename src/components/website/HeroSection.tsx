@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { HeroContent } from "./types/cms";
@@ -7,62 +8,74 @@ interface HeroSectionProps {
 }
 
 /**
- * Architectural rounded hero matching the attached reference:
- * Full-bleed background photograph inside a wide rounded container,
- * subtle dark gradient scrim on the left, vertically centered left-aligned copy,
- * category label, bold headline, supporting text, and olive pill CTA.
+ * Architectural two-column hero:
+ * Balanced 45:55 composition on desktop, single-column stack on mobile/tablet,
+ * clear editorial typography hierarchy, navy primary and outlined secondary CTAs,
+ * and clean framed photography using scoped design tokens.
  */
 export function HeroSection({ content }: HeroSectionProps) {
   return (
     <section
       id="home"
       aria-labelledby="hero-heading"
-      className="bg-[var(--kavis-bg-muted)] px-3 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-14 lg:px-8 lg:pt-6 lg:pb-16"
+      className="kavis-section bg-[var(--kavis-bg-muted)]"
     >
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[20px] border border-[var(--kavis-border)] bg-[var(--kavis-scrim)] sm:rounded-[32px]">
-        {/* Full-cover architectural photography */}
-        <Image
-          src={content.backgroundImage.src}
-          alt={content.backgroundImage.alt}
-          fill
-          unoptimized
-          priority
-          sizes="(max-width: 1280px) 100vw, 1280px"
-          className="object-cover object-center"
-        />
-
-        {/* Subtle dark gradient overlay for crisp left-side text readability */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--kavis-scrim)]/85 via-[var(--kavis-scrim)]/55 to-[var(--kavis-scrim)]/15 sm:from-[var(--kavis-scrim)]/80 sm:via-[var(--kavis-scrim)]/45 sm:to-transparent"
-        />
-
-        {/* Vertically centered left-aligned hero content */}
-        <div className="relative z-10 flex min-h-[290px] items-center px-5 py-10 sm:min-h-[480px] sm:px-12 sm:py-20 lg:min-h-[540px] lg:px-16">
+      <div className="kavis-container">
+        <div className="kavis-grid-gap grid grid-cols-1 items-center lg:grid-cols-[45fr_55fr]">
+          {/* Left Column (45% desktop): Editorial Copy & CTAs */}
           <div className="max-w-xl">
-            <p className="kavis-desc font-medium tracking-[0.04em] text-[var(--kavis-ink-on-dark-muted)]">
-              {content.categoryLabel}
-            </p>
+            <p className="kavis-eyebrow">{content.categoryLabel}</p>
 
             <h1
               id="hero-heading"
-              className="kavis-h1-hero mt-2 text-[var(--kavis-surface)] sm:mt-3"
+              className="kavis-h1-hero mt-3 text-[var(--kavis-ink)]"
             >
               {content.headline}
             </h1>
 
-            <p className="kavis-body mt-3 max-w-lg text-[var(--kavis-ink-on-dark-muted)] sm:mt-5">
+            <p className="kavis-body mt-4 text-[var(--kavis-ink-secondary)] sm:mt-5">
               {content.subheadline}
             </p>
 
-            <div className="mt-5 sm:mt-8">
+            <div className="mt-[var(--kavis-heading-gap)] flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 href={content.primaryCta.href}
-                className="kavis-btn-text inline-flex min-h-[42px] items-center justify-center rounded-full bg-[var(--kavis-gold)] px-6 py-2.5 text-[var(--kavis-navy)] transition-colors duration-200 hover:bg-[var(--kavis-gold-hover)] sm:min-h-[48px] sm:px-8 sm:py-3"
+                className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full bg-[var(--kavis-navy)] px-7 py-3 text-[var(--kavis-surface)] transition-colors duration-200 hover:bg-[var(--kavis-navy-hover)]"
               >
                 {content.primaryCta.label}
               </Link>
+
+              <Link
+                href="/booking"
+                className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full border border-[var(--kavis-navy)] bg-transparent px-7 py-3 text-[var(--kavis-navy)] transition-colors duration-200 hover:bg-[var(--kavis-navy)] hover:text-[var(--kavis-surface)]"
+              >
+                Book Consultation
+              </Link>
             </div>
+          </div>
+
+          {/* Right Column (55% desktop): Clean Framed Architectural Imagery */}
+          <div className="kavis-card-radius relative aspect-[16/10] w-full overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-surface)]">
+            <Image
+              src={content.backgroundImage.src}
+              alt={content.backgroundImage.alt}
+              fill
+              unoptimized
+              priority
+              sizes="(max-width: 1024px) 100vw, 55vw"
+              className="kavis-img-focal object-cover"
+              style={
+                {
+                  objectFit: content.backgroundImage.objectFit ?? "cover",
+                  "--img-pos-desktop":
+                    content.backgroundImage.objectPosition ?? "50% 50%",
+                  "--img-pos-mobile":
+                    content.backgroundImage.mobileObjectPosition ??
+                    content.backgroundImage.objectPosition ??
+                    "50% 50%",
+                } as CSSProperties
+              }
+            />
           </div>
         </div>
       </div>

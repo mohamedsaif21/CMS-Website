@@ -55,9 +55,9 @@ export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryPro
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="bg-[var(--kavis-bg)] px-4 py-10 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="kavis-section bg-[var(--kavis-bg)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="kavis-container">
         <FadeIn>
           <HeadingTag
             id="projects-heading"
@@ -68,14 +68,14 @@ export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryPro
         </FadeIn>
 
         {/* Responsive landscape image-only gallery: 1-col mobile, 2-col tablet, 3x3 desktop */}
-        <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {images.map((image, index) => (
             <FadeIn key={`${image.alt}-${index}`} delayMs={(index % 3) * 50}>
               <button
                 type="button"
                 onClick={(e) => openPhoto(image, e.currentTarget)}
                 aria-label={`View larger image: ${image.alt}`}
-                className="relative block aspect-[16/10] w-full overflow-hidden rounded-[16px] bg-[var(--kavis-bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-navy)] sm:rounded-[20px]"
+                className="kavis-card-radius relative block aspect-[16/10] w-full overflow-hidden bg-[var(--kavis-bg-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-navy)]"
               >
                 <Image
                   src={image.src}
@@ -112,7 +112,7 @@ export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryPro
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          <div className="relative aspect-[16/10] w-full max-w-5xl overflow-hidden rounded-[20px] bg-[var(--kavis-scrim)]">
+          <div className="kavis-card-radius relative aspect-[16/10] w-full max-w-5xl overflow-hidden bg-[var(--kavis-scrim)]">
             <Image
               src={selectedImage.src}
               alt={selectedImage.alt}
