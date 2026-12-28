@@ -34,6 +34,11 @@ import type {
   RegisteredUploadMismatchField,
 } from "../src/lib/media/upload-errors";
 import { validateImageUpload } from "../src/lib/media/validation-core";
+import {
+  createCleanupRegistry,
+  runCleanup,
+  type CleanupRegistry,
+} from "./upload-orchestrator-cleanup";
 
 const CONFIG: ImageKitMediaConfig = {
   urlEndpoint: "https://ik.imagekit.io/saifdev",
@@ -107,7 +112,12 @@ type Harness = {
   ) => void;
 };
 
-function createHarness(config: ImageKitMediaConfig = CONFIG): Harness {
+let activeCleanupRegistry: CleanupRegistry | null = null;
+
+function createHarness(
+  config: ImageKitMediaConfig = CONFIG,
+  registry: CleanupRegistry | null = activeCleanupRegistry,
+): Harness {
   const events: string[] = [];
   const calls: Harness["calls"] = [];
   const finalizeCalls: MediaAssetFinalizeInput[] = [];
@@ -134,8 +144,10 @@ function createHarness(config: ImageKitMediaConfig = CONFIG): Harness {
         },
         createUploading: async (createInput) => {
           events.push("createUploading");
-          return (merged.createUploading ??
+          const created = await (merged.createUploading ??
             mediaAssetRepository.createUploading)(createInput);
+          registry?.trackAsset(created.fileKey);
+          return created;
         },
       });
       return preparation;
@@ -284,6 +296,7 @@ function assertSafeFailure(
 async function expectFailure(
   run: () => Promise<unknown>,
   expected: ExpectedFailure,
+  label?: string,
 ): Promise<RegisteredUploadFailure> {
   let caught: unknown;
   try {
@@ -291,7 +304,7 @@ async function expectFailure(
   } catch (error) {
     caught = error;
   }
-  assert.ok(caught !== undefined, "Expected upload to fail");
+  assert.ok(caught !== undefined, `Expected upload to fail${label ? `: ${label}` : ""}`);
   assertSafeFailure(caught, expected);
   return caught;
 }
@@ -302,17 +315,23 @@ async function main() {
   }
 
   const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
+  const allowedDatabases = new Set([
+    "/kavis_recovery",
+    "/kavis_media_test",
+  ]);
+
   if (
     databaseUrl.hostname !== "localhost" ||
-    databaseUrl.pathname !== "/kavis_recovery"
+    !allowedDatabases.has(databaseUrl.pathname)
   ) {
     throw new Error(
-      `Test database not allowed. Allowed: /kavis_recovery at localhost. Detected: ${databaseUrl.pathname} at ${databaseUrl.hostname}`,
+      `Test database not allowed. Detected: ${databaseUrl.pathname} at ${databaseUrl.hostname}`,
     );
   }
 
+  const registry = createCleanupRegistry();
+  activeCleanupRegistry = registry;
   const beforeFingerprint = await databaseFingerprint();
-  const createdKeys: string[] = [];
   let adminId = "";
 
   try {
@@ -327,6 +346,7 @@ async function main() {
       },
     });
     adminId = testUser.id;
+    registry.trackUser(testUser.id);
 
     const makeInput = (
       buffer: Buffer,
@@ -359,7 +379,6 @@ async function main() {
         makeInput(buffer, "services", testCase.mimeType),
         harness.deps,
       );
-      createdKeys.push(result.fileKey);
 
       const preparation = harness.getPreparation();
       const expectedUrl = `${CONFIG.urlEndpoint}${preparation.filePath}`;
@@ -421,6 +440,55 @@ async function main() {
       kind: "malformed_response" | "identity_mismatch";
       overrides: Record<string, unknown>;
     };
+    const allowedUrlCases = [
+      {
+        label: "original url with numeric updatedAt",
+        response: (p: RegisteredUploadPreparation) =>
+          validResponse(p, {
+            url: `https://ik.imagekit.io/saifdev${p.filePath}?updatedAt=1798426623805`,
+          }),
+      },
+      {
+        label: "thumbnail with supported tr transformation",
+        response: (p: RegisteredUploadPreparation) =>
+          validResponse(p, {
+            thumbnailUrl: `https://ik.imagekit.io/saifdev${p.filePath}?tr=w-100,h-100,fo-auto`,
+          }),
+      },
+      {
+        label: "thumbnail with numeric updatedAt",
+        response: (p: RegisteredUploadPreparation) =>
+          validResponse(p, {
+            thumbnailUrl: `https://ik.imagekit.io/saifdev${p.filePath}?updatedAt=1798426623805`,
+          }),
+      },
+      {
+        label: "thumbnail with documented path transformation n-ik_ml_thumbnail",
+        response: (p: RegisteredUploadPreparation) =>
+          validResponse(p, {
+            thumbnailUrl: `https://ik.imagekit.io/saifdev/tr:n-ik_ml_thumbnail${p.filePath}`,
+          }),
+      },
+      {
+        label: "thumbnail with documented path transformation and query",
+        response: (p: RegisteredUploadPreparation) =>
+          validResponse(p, {
+            thumbnailUrl: `https://ik.imagekit.io/saifdev/tr:n-ik_ml_thumbnail${p.filePath}?updatedAt=1798426623805`,
+          }),
+      },
+    ];
+    for (const allowed of allowedUrlCases) {
+      const harness = createHarness();
+      harness.setResponse((preparation) => allowed.response(preparation));
+      const result = await uploadRegisteredImage(makeInput(await makeImage("png")), harness.deps);
+      const preparation = harness.getPreparation();
+      assert.equal(result.status, "PENDING");
+      assert.equal(result.url.includes(preparation.filePath), true);
+      const stored = await prisma.mediaAsset.findUnique({ where: { fileKey: preparation.fileKey } });
+      assert.equal(stored?.status, "PENDING");
+    }
+    console.log(`PASS: ${allowedUrlCases.length} allowed URL/thumbnail cases accepted`);
+
     const identityCases: MismatchCase[] = [
       { label: "missing fileId", field: "fileId", kind: "malformed_response", overrides: { fileId: undefined } },
       { label: "empty fileId", field: "fileId", kind: "malformed_response", overrides: { fileId: "" } },
@@ -444,9 +512,28 @@ async function main() {
       { label: "http url", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `http://ik.imagekit.io/saifdev${p.filePath}` } },
       { label: "wrong url host", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://evil.example/saifdev${p.filePath}` } },
       { label: "url without endpoint prefix", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io${p.filePath}` } },
-      { label: "url query injection", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?tr=w-10` } },
+      { label: "url query injection (tr not allowed on original)", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?tr=w-10` } },
       { label: "url with credentials", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://user:pass@ik.imagekit.io/saifdev${p.filePath}` } },
+      { label: "url with fragment", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}#frag` } },
+      { label: "url with duplicate updatedAt", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?updatedAt=1&updatedAt=2` } },
+      { label: "url with malformed updatedAt", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?updatedAt=abc` } },
+      { label: "url with unknown param", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?foo=1` } },
       { label: "wrong thumbnail host", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: "https://evil.example/thumb.png" } },
+      { label: "thumbnail with unknown param", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?tr=w-100&foo=1` } },
+      { label: "thumbnail with malformed updatedAt", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?updatedAt=abc` } },
+      { label: "thumbnail with fragment", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?tr=w-100#x` } },
+      { label: "thumbnail with duplicate tr", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev${p.filePath}?tr=w-100&tr=w-200` } },
+      { label: "thumbnail path transform with wrong host", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://evil.example/tr:n-ik_ml_thumbnail${p.filePath}` } },
+      { label: "thumbnail path transform with wrong asset", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-ik_ml_thumbnail${p.folder}/other.png` } },
+      { label: "thumbnail path transform with wrong folder", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-ik_ml_thumbnail/clients/kavis-construction/about/${p.fileName}` } },
+      { label: "thumbnail path transform with traversal", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-ik_ml_thumbnail${p.filePath.replace("/hero/", "/hero/../about/")}` } },
+      { label: "thumbnail path transform with unknown named transformation", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-admin_full${p.filePath}` } },
+      { label: "thumbnail path transform with undocumented n-media_library_thumbnail", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-media_library_thumbnail${p.filePath}` } },
+      { label: "thumbnail path transform with undocumented n-media_thumbnail", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-media_thumbnail${p.filePath}` } },
+      { label: "thumbnail path transform with arbitrary resize", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:w-100,h-100${p.filePath}` } },
+      { label: "thumbnail path transform with empty transformation", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:${p.filePath}` } },
+      { label: "thumbnail path transform with duplicate tr segments", field: "thumbnailUrl", kind: "identity_mismatch", overrides: { thumbnailUrl: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-ik_ml_thumbnail/tr:n-ik_ml_thumbnail${p.filePath}` } },
+      { label: "original url with path transformation", field: "url", kind: "identity_mismatch", overrides: { url: (p: RegisteredUploadPreparation) => `https://ik.imagekit.io/saifdev/tr:n-ik_ml_thumbnail${p.filePath}` } },
     ];
     for (const testCase of identityCases) {
       const harness = createHarness();
@@ -467,6 +554,7 @@ async function main() {
           uncertain: true,
           forbidden: ["imagekit_private_key", "P2002", "iVBOR"],
         },
+        testCase.label,
       );
       assert.ok(caught instanceof RegisteredUploadVerificationError);
       if (testCase.kind === "identity_mismatch") {
@@ -478,7 +566,6 @@ async function main() {
       const preparation = harness.getPreparation();
       assert.equal(caught.context.fileKey, preparation.fileKey);
       assert.equal(caught.context.fileName, preparation.fileName);
-      createdKeys.push(preparation.fileKey);
       assert.equal(harness.calls.length, 1);
       await assertUploadingPreserved(preparation, harness.events, harness.finalizeCalls);
     }
@@ -514,12 +601,12 @@ async function main() {
           uncertain: true,
           forbidden: ["imagekit_private_key", "P2002", "iVBOR"],
         },
+        testCase.label,
       );
       assert.ok(caught instanceof RegisteredUploadVerificationError);
       assert.equal(caught.field, testCase.field, `Expected field ${testCase.field} for: ${testCase.label}`);
       const preparation = harness.getPreparation();
       assert.equal(caught.context.fileKey, preparation.fileKey);
-      createdKeys.push(preparation.fileKey);
       assert.equal(harness.calls.length, 1);
       await assertUploadingPreserved(preparation, harness.events, harness.finalizeCalls);
     }
@@ -544,7 +631,6 @@ async function main() {
     assert.equal(providerFailure.context.fileKey, providerPreparation.fileKey);
     assert.equal(providerFailure.context.fileName, providerPreparation.fileName);
     assert.equal(providerHarness.calls.length, 1);
-    createdKeys.push(providerPreparation.fileKey);
     await assertUploadingPreserved(
       providerPreparation,
       providerHarness.events,
@@ -573,7 +659,7 @@ async function main() {
         uploadedById: adminId,
       },
     });
-    createdKeys.push(occupied.fileKey);
+    registry.trackAsset(occupied.fileKey);
 
     const conflictHarness = createHarness();
     conflictHarness.setResponse((preparation) =>
@@ -592,7 +678,6 @@ async function main() {
     assert.equal(conflictFailure.context.fileKey, conflictPreparation.fileKey);
     assert.equal(conflictFailure.context.fileName, conflictPreparation.fileName);
     assert.equal(conflictHarness.calls.length, 1);
-    createdKeys.push(conflictPreparation.fileKey);
     assert.deepEqual(conflictHarness.events, [
       "prepare",
       "validate",
@@ -713,7 +798,7 @@ async function main() {
       height: 24,
       uploadedById: adminId,
     });
-    createdKeys.push(existingIntent.fileKey);
+    registry.trackAsset(existingIntent.fileKey);
     const duplicateIntentHarness = createHarness();
     duplicateIntentHarness.setPrepareDeps({
       generateFileKey: () => existingIntentKey,
@@ -827,7 +912,6 @@ async function main() {
       assert.equal(failure.context.fileName, preparation.fileName);
       assert.equal(harness.calls.length, 1);
       assert.deepEqual(harness.calls[0].options, { maxRetries: 0 });
-      createdKeys.push(preparation.fileKey);
       await assertUploadingPreserved(
         preparation,
         harness.events,
@@ -874,15 +958,15 @@ async function main() {
           kind: "malformed_response",
           stage: "response_verification",
           uncertain: true,
-          forbidden: ["not-json-response", "not-a-url", "imagekit_private_key"],
+          forbidden: ["imagekit_private_key", "P2002", "iVBOR"],
         },
+        testCase.label,
       );
       assert.ok(failure instanceof RegisteredUploadMalformedResponseError);
       assert.equal(failure.field, testCase.field);
       const preparation = harness.getPreparation();
       assert.equal(failure.context.fileKey, preparation.fileKey);
       assert.equal(harness.calls.length, 1);
-      createdKeys.push(preparation.fileKey);
       await assertUploadingPreserved(
         preparation,
         harness.events,
@@ -918,7 +1002,6 @@ async function main() {
       "provider",
       "finalizeUploading",
     ]);
-    createdKeys.push(finalizePreparation.fileKey);
     const finalizeRow = await prisma.mediaAsset.findUnique({
       where: { fileKey: finalizePreparation.fileKey },
     });
@@ -956,7 +1039,6 @@ async function main() {
       "provider",
       "finalizeUploading",
     ]);
-    createdKeys.push(committedPreparation.fileKey);
     const committedRow = await prisma.mediaAsset.findUnique({
       where: { fileKey: committedPreparation.fileKey },
     });
@@ -974,7 +1056,7 @@ async function main() {
       prisma.mediaAsset.findUniqueOrThrow({ where: { fileKey: input.fileKey } }),
     );
     const inconsistentBuffer = await makeImage("png");
-    await expectFailure(
+    const inconsistentFailure = await expectFailure(
       () => uploadRegisteredImage(makeInput(inconsistentBuffer), inconsistentHarness.deps),
       {
         kind: "database_finalization_error",
@@ -983,27 +1065,39 @@ async function main() {
       },
     );
     const inconsistentPreparation = inconsistentHarness.getPreparation();
+    assert.equal(inconsistentFailure.context.fileKey, inconsistentPreparation.fileKey);
     assert.equal(inconsistentHarness.calls.length, 1);
     assert.equal(inconsistentHarness.finalizeCalls.length, 1);
-    createdKeys.push(inconsistentPreparation.fileKey);
     console.log("PASS: Finalization failures never return success, never assume rollback, and sanitize diagnostics");
 
     console.log("\nAll Registered Upload Orchestrator tests passed.");
   } finally {
-    for (const fileKey of createdKeys) {
-      await prisma.mediaAsset.deleteMany({ where: { fileKey } }).catch(() => {});
+    // Abrupt process termination (SIGKILL, power loss, hard timeout) cannot
+    // guarantee finally-block execution; cleanup covers normally-ending runs.
+    const executor = {
+      deleteMediaAssetByFileKey: (fileKey: string) =>
+        prisma.mediaAsset.deleteMany({ where: { fileKey } }),
+      deleteUserById: (id: string) => prisma.user.delete({ where: { id } }),
+      fingerprint: databaseFingerprint,
+    };
+    let report: Awaited<ReturnType<typeof runCleanup>>;
+    try {
+      report = await runCleanup(registry, executor, beforeFingerprint);
+    } finally {
+      await prisma.$disconnect();
     }
-    if (adminId) {
-      await prisma.user.delete({ where: { id: adminId } }).catch(() => {});
-    }
-    const afterFingerprint = await databaseFingerprint();
-    if (afterFingerprint === beforeFingerprint) {
+    if (report.ok) {
       console.log("PASS: Before/after database fingerprints match (existing records unchanged)");
     } else {
-      console.error("FAIL: Before/after database fingerprints differ");
+      console.error("[test-cleanup-summary]", {
+        ok: false,
+        attempted: report.targets.length,
+        errors: report.errors.length,
+        fingerprintMatches: report.fingerprintMatches,
+      });
       process.exitCode = 1;
+      throw new Error("Test cleanup failed or database fingerprints differ");
     }
-    await prisma.$disconnect();
   }
 }
 

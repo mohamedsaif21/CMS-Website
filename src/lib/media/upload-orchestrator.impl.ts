@@ -248,12 +248,94 @@ function parseConfiguredEndpoint(
   return { origin: endpoint.origin, prefix, rootFolder };
 }
 
+function isNumericUpdatedAt(value: string): boolean {
+  return /^[0-9]+$/.test(value);
+}
+
+const ALLOWED_THUMBNAIL_PATH_TRANSFORMATIONS = new Set([
+  "n-ik_ml_thumbnail",
+]);
+
+function isSafeTransformationValue(value: string): boolean {
+  // Conservative ImageKit transformation string: allow common chars, no spaces/controls.
+  return value.length > 0 && value.length <= 1024 && /^[A-Za-z0-9,:\-_=.%]+$/.test(value);
+}
+
+function isDocumentedThumbnailPath(
+  pathname: string,
+  endpointPrefix: string,
+  expectedPath: string,
+): boolean {
+  const transformPrefix = `${endpointPrefix}/tr:`;
+  if (!pathname.startsWith(transformPrefix)) return false;
+  const remainder = pathname.slice(transformPrefix.length);
+  const separator = remainder.indexOf("/");
+  if (separator < 0) return false;
+  const transformation = remainder.slice(0, separator);
+  const assetPath = remainder.slice(separator);
+  return (
+    ALLOWED_THUMBNAIL_PATH_TRANSFORMATIONS.has(transformation) &&
+    assetPath === expectedPath
+  );
+}
+
+function assertAllowedQueryParams(
+  parsed: URL,
+  field: "url" | "thumbnailUrl",
+  preparation: RegisteredUploadPreparation,
+): void {
+  const keys = Array.from(parsed.searchParams.keys());
+  const uniqueKeys = new Set(keys);
+  if (keys.length !== uniqueKeys.size) {
+    mismatch(
+      field,
+      `Provider response ${field} contains duplicate query parameters`,
+      "identity_mismatch",
+      preparation,
+    );
+  }
+
+  for (const key of uniqueKeys) {
+    const values = parsed.searchParams.getAll(key);
+    if (values.length !== 1) {
+      mismatch(
+        field,
+        `Provider response ${field} contains malformed query parameters`,
+        "identity_mismatch",
+        preparation,
+      );
+    }
+    const value = values[0];
+    if (field === "url") {
+      if (key !== "updatedAt" || !isNumericUpdatedAt(value)) {
+        mismatch(
+          field,
+          `Provider response ${field} contains unsupported query parameters`,
+          "identity_mismatch",
+          preparation,
+        );
+      }
+    } else {
+      const allowedThumbnailKey =
+        (key === "tr" && isSafeTransformationValue(value)) ||
+        (key === "updatedAt" && isNumericUpdatedAt(value));
+      if (!allowedThumbnailKey) {
+        mismatch(
+          field,
+          `Provider response ${field} contains unsupported query parameters`,
+          "identity_mismatch",
+          preparation,
+        );
+      }
+    }
+  }
+}
+
 function requireConfiguredHttpsUrl(
   value: unknown,
   endpoint: ConfiguredEndpoint,
   expectedPath: string,
   field: "url" | "thumbnailUrl",
-  allowQuery: boolean,
   preparation: RegisteredUploadPreparation,
 ): string {
   if (typeof value !== "string" || value.length === 0) {
@@ -275,13 +357,17 @@ function requireConfiguredHttpsUrl(
       preparation,
     );
   }
+  const directPath = `${endpoint.prefix}${expectedPath}`;
+  const pathnameMatches =
+    parsed.pathname === directPath ||
+    (field === "thumbnailUrl" &&
+      isDocumentedThumbnailPath(parsed.pathname, endpoint.prefix, expectedPath));
   if (
     parsed.protocol !== "https:" ||
     parsed.username ||
     parsed.password ||
     parsed.origin !== endpoint.origin ||
-    parsed.pathname !== `${endpoint.prefix}${expectedPath}` ||
-    (!allowQuery && (parsed.search || parsed.hash))
+    !pathnameMatches
   ) {
     mismatch(
       field,
@@ -289,6 +375,17 @@ function requireConfiguredHttpsUrl(
       "identity_mismatch",
       preparation,
     );
+  }
+  if (parsed.hash) {
+    mismatch(
+      field,
+      `Provider response ${field} must not contain a URL fragment`,
+      "identity_mismatch",
+      preparation,
+    );
+  }
+  if (parsed.search) {
+    assertAllowedQueryParams(parsed, field, preparation);
   }
   return parsed.toString();
 }
@@ -338,7 +435,6 @@ export function verifyRegisteredUploadResponse(
     endpoint,
     preparation.filePath,
     "url",
-    false,
     preparation,
   );
   const size = requireExactInt(
@@ -375,7 +471,6 @@ export function verifyRegisteredUploadResponse(
       endpoint,
       preparation.filePath,
       "thumbnailUrl",
-      true,
       preparation,
     );
   }
@@ -550,7 +645,26 @@ export async function uploadRegisteredImage(
       maxRetries: 0,
     });
   } catch (error) {
-    throw classifyProviderFailure(error, preparation);
+    const failure = classifyProviderFailure(error, preparation);
+    const rawStatus = errorStatus(error);
+
+    const providerStatus =
+      typeof rawStatus === "number" &&
+      Number.isInteger(rawStatus) &&
+      rawStatus >= 100 &&
+      rawStatus <= 599
+        ? rawStatus
+        : null;
+
+    console.error("[provider-diagnostics]", {
+      providerStatus,
+      kind: failure.kind,
+      stage: failure.stage,
+      uncertain: failure.uncertain,
+      fileKey: preparation.fileKey,
+    });
+
+    throw failure;
   }
 
   let verified: VerifiedRegisteredUpload;
@@ -561,13 +675,30 @@ export async function uploadRegisteredImage(
       resolveConfig(),
     );
   } catch (error) {
-    if (error instanceof RegisteredUploadVerificationError) throw error;
-    throw new RegisteredUploadMalformedResponseError({
+    if (error instanceof RegisteredUploadVerificationError) {
+      console.error("[provider-verification-diagnostics]", {
+        kind: error.kind,
+        stage: error.stage,
+        field: error.field,
+        uncertain: error.uncertain,
+        fileKey: error.context.fileKey ?? null,
+      });
+      throw error;
+    }
+    const malformed = new RegisteredUploadMalformedResponseError({
       field: "fileId",
       message:
         "Media provider returned an unreadable upload response; outcome is unconfirmed. Do not retry without verifying orphan cleanup.",
       identity: identityOf(preparation),
     });
+    console.error("[provider-verification-diagnostics]", {
+      kind: malformed.kind,
+      stage: malformed.stage,
+      field: malformed.field,
+      uncertain: malformed.uncertain,
+      fileKey: malformed.context.fileKey ?? null,
+    });
+    throw malformed;
   }
 
   let asset: MediaAsset;
