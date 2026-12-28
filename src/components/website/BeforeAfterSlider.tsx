@@ -62,7 +62,7 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
       className="relative aspect-[5/4] w-full select-none touch-none sm:aspect-[4/3]"
     >
       {/* Rounded clipped image stack (exact matching dimensions) */}
-      <div className="relative h-full w-full overflow-hidden rounded-[22px] bg-[var(--kavis-scrim)]">
+      <div className="kavis-card-radius relative h-full w-full overflow-hidden bg-[var(--kavis-scrim)]">
         {/* After Image (Full right base layer) */}
         {afterError ? (
           <div className="flex h-full w-full items-center justify-center bg-[var(--kavis-scrim)] px-6 text-center text-sm text-[var(--kavis-border)]">

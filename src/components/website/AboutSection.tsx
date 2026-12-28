@@ -11,10 +11,10 @@ export function AboutSection({ content }: AboutSectionProps) {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="bg-[var(--kavis-bg)] px-4 py-12 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="kavis-section bg-[var(--kavis-bg)]"
     >
-      <div className="mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 gap-8 sm:gap-10 lg:grid-cols-2 lg:items-center lg:gap-14">
+      <div className="kavis-container">
+        <div className="kavis-grid-gap grid grid-cols-1 lg:grid-cols-2 lg:items-center">
           {/* Left: Clean Borderless Before & After Slider */}
           <FadeIn>
             <BeforeAfterSlider comparison={content.beforeAfter} />
@@ -32,7 +32,7 @@ export function AboutSection({ content }: AboutSectionProps) {
               {content.sectionHeading}
             </h2>
 
-            <div className="kavis-body mt-5 space-y-4 text-[var(--kavis-ink)] sm:mt-6 sm:space-y-[1.125rem]">
+            <div className="kavis-body kavis-heading-gap space-y-4 text-[var(--kavis-ink)] sm:space-y-[1.125rem]">
               {content.paragraphs.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
               ))}
