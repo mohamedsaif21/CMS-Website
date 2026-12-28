@@ -135,14 +135,14 @@ export function BookingForm({ config, site }: BookingFormProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-12 lg:items-start">
+    <div className="kavis-grid-gap grid grid-cols-1 lg:grid-cols-12 lg:items-start">
       {/* Simplified 3-Field Booking Form Card */}
-      <div className="rounded-[20px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-5 shadow-sm sm:rounded-[24px] sm:p-9 lg:col-span-7">
+      <div className="kavis-card-radius border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-5 shadow-sm sm:p-9 lg:col-span-7">
         {result ? (
           <div
             role="status"
             aria-live="polite"
-            className="rounded-[20px] border border-[var(--kavis-status-success-border)] bg-[var(--kavis-status-success-bg)] p-6 sm:p-8"
+            className="kavis-card-radius border border-[var(--kavis-status-success-border)] bg-[var(--kavis-status-success-bg)] p-6 sm:p-8"
           >
             <div className="flex items-start gap-3">
               <CheckCircle2
@@ -293,7 +293,7 @@ export function BookingForm({ config, site }: BookingFormProps) {
       </div>
 
       {/* Direct Contact Details Panel */}
-      <aside className="rounded-[20px] border border-[var(--kavis-border)] bg-[var(--kavis-bg)] p-5 sm:rounded-[24px] sm:p-7 lg:col-span-5">
+      <aside className="kavis-card-radius border border-[var(--kavis-border)] bg-[var(--kavis-bg)] p-5 sm:p-7 lg:col-span-5">
         <p className="kavis-eyebrow">Reach Us Directly</p>
         <h2 className="kavis-h3-card mt-2 text-[var(--kavis-ink)]">
           Contact Details

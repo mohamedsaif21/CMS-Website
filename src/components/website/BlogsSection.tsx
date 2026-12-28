@@ -50,9 +50,9 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
     <section
       id="blogs"
       aria-labelledby="blogs-heading"
-      className="bg-[var(--kavis-bg)] px-4 py-8 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
+      className="kavis-section bg-[var(--kavis-bg)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="kavis-container">
         <FadeIn>
           <div className="max-w-3xl">
             <h1
@@ -68,11 +68,11 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
         </FadeIn>
 
         {/* Clean uniform blog cards: image, title, short intro, date, Read More */}
-        <div className="mt-7 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
+        <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post, index) => (
             <FadeIn key={post.id} delayMs={(index % 3) * 50} className="h-full">
-              <article className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-3 transition-colors duration-200 hover:border-[var(--kavis-border-strong)] sm:rounded-[22px] sm:p-3.5">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[13px] bg-[var(--kavis-bg-muted)] sm:rounded-[16px]">
+              <article className="kavis-card-radius flex h-full flex-col overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-3 transition-colors duration-200 hover:border-[var(--kavis-border-strong)] sm:p-3.5">
+                <div className="kavis-card-radius relative aspect-[16/10] w-full overflow-hidden bg-[var(--kavis-bg-muted)]">
                   <Image
                     src={post.image.src}
                     alt={post.image.alt}
@@ -101,7 +101,7 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
                     <button
                       type="button"
                       onClick={(e) => openPost(post, e.currentTarget)}
-                      className="kavis-btn-text inline-flex min-h-[40px] w-full items-center justify-center rounded-full border border-[var(--kavis-border-strong)] bg-transparent px-5 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:border-[var(--kavis-navy)] hover:bg-[var(--kavis-navy)] hover:text-[var(--kavis-surface)] sm:min-h-[44px] sm:py-2.5"
+                      className="kavis-btn kavis-btn-text inline-flex w-full items-center justify-center rounded-full border border-[var(--kavis-border-strong)] bg-transparent px-5 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:border-[var(--kavis-navy)] hover:bg-[var(--kavis-navy)] hover:text-[var(--kavis-surface)] sm:py-2.5"
                     >
                       Read More
                     </button>
@@ -128,7 +128,7 @@ export function BlogsSection({ heading, posts }: BlogsSectionProps) {
             if (e.target === e.currentTarget) closePost();
           }}
         >
-          <article className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-[var(--kavis-border)] bg-[var(--kavis-bg)] shadow-xl">
+          <article className="kavis-card-radius max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[var(--kavis-border)] bg-[var(--kavis-bg)] shadow-xl">
             <div className="relative aspect-[16/9] w-full bg-[var(--kavis-bg-muted)]">
               <Image
                 src={activePost.image.src}
