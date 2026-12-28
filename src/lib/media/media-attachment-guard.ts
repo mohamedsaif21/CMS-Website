@@ -206,11 +206,12 @@ export async function attachRegisteredMedia(
       });
     }
 
-    const now = new Date();
-    if (asset.expiresAt !== null && asset.expiresAt <= now) {
+    const checkedAt = new Date();
+    if (asset.expiresAt !== null && asset.expiresAt <= checkedAt) {
       throw conflict("Registered media asset has expired");
     }
 
+    const casAt = new Date();
     const updated = await tx.mediaAsset.updateManyAndReturn({
       where: {
         id: asset.id,
@@ -231,7 +232,7 @@ export async function attachRegisteredMedia(
         deletionClaimId: null,
         deletionClaimedAt: null,
         deletedAt: null,
-        AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }],
+        expiresAt: { gt: casAt },
       },
       data: { status: "ATTACHED", expiresAt: null },
     });

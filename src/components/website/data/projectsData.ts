@@ -1,10 +1,5 @@
 import type { ProjectItem } from "../types/cms";
-
-const projGalleryBath = "/assets/proj-gallery-bath.jpg";
-const projGalleryFullhouse = "/assets/proj-gallery-fullhouse.jpg";
-const projGalleryHome = "/assets/proj-gallery-home.jpg";
-const projGalleryKitchen = "/assets/proj-gallery-kitchen.jpg";
-const projGalleryWaterproofing = "/assets/proj-gallery-waterproofing.jpg";
+import { websiteImages } from "./websiteImages";
 
 /**
  * Independent Projects gallery collection (`projectsData`).

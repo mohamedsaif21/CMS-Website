@@ -72,27 +72,31 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
           </HeadingTag>
         </FadeIn>
 
-        {/* Exactly 5 borderless image cards — image, title, short description, View Service ONLY */}
-        <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Dynamic responsive layout: 1-col mobile, 2-col tablet, 3-col desktop, centered incomplete final row */}
+        <div className="kavis-heading-gap kavis-grid-gap flex flex-wrap justify-center">
           {services.map((service, index) => (
-            <FadeIn key={service.id} delayMs={(index % 3) * 55} className="h-full">
-              <article className="kavis-card-radius relative flex aspect-[4/3.5] min-h-[250px] w-full flex-col justify-end overflow-hidden bg-[var(--kavis-scrim)] sm:aspect-[4/4.65] sm:min-h-[400px]">
+            <FadeIn
+              key={service.id}
+              delayMs={(index % 3) * 55}
+              className="w-full sm:w-[calc((100%-var(--kavis-grid-gap))/2)] lg:w-[calc((100%-2*var(--kavis-grid-gap))/3)]"
+            >
+              <article className="kavis-card-radius group relative flex h-full w-full aspect-[4/3.5] min-h-[260px] flex-col justify-end overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-scrim)] transition-colors duration-200 hover:border-[var(--kavis-border-strong)] sm:aspect-[4/4.5] sm:min-h-[380px]">
                 <Image
                   src={service.image.src}
                   alt={service.image.alt}
                   fill
                   unoptimized
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover"
+                  className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
 
-                {/* Soft bottom gradient for crisp white text contrast */}
+                {/* Bottom scrim for crisp white text contrast */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[66%] bg-gradient-to-t from-[var(--kavis-scrim)]/95 via-[var(--kavis-scrim)]/72 to-transparent sm:h-[62%]"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[var(--kavis-scrim)]/92 via-[var(--kavis-scrim)]/68 to-transparent"
                 />
 
-                <div className="relative z-10 px-4 pt-8 pb-4 sm:px-6 sm:pt-10 sm:pb-6">
+                <div className="relative z-10 p-5 sm:p-6">
                   <h3 className="kavis-h3-card text-[var(--kavis-surface)]">
                     {service.title}
                   </h3>
@@ -101,11 +105,11 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
                     {service.shortDescription}
                   </p>
 
-                  <div className="mt-3 sm:mt-4">
+                  <div className="mt-4">
                     <button
                       type="button"
                       onClick={(e) => openService(service, e.currentTarget)}
-                      className="kavis-btn kavis-btn-text inline-flex w-full items-center justify-center rounded-full bg-[var(--kavis-surface)] px-4 py-2 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)] sm:min-h-[46px] sm:px-5 sm:py-2.5"
+                      className="kavis-btn kavis-btn-text inline-flex w-full items-center justify-center rounded-full bg-[var(--kavis-surface)] px-5 py-2.5 text-[var(--kavis-ink)] transition-colors duration-200 hover:bg-[var(--kavis-surface-hover)]"
                     >
                       View Service
                     </button>
@@ -128,7 +132,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
             if (e.target === e.currentTarget) closeService();
           }}
         >
-          <div className="kavis-card-radius max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-[var(--kavis-bg)] shadow-xl">
+          <div className="kavis-card-radius max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[var(--kavis-border)] bg-[var(--kavis-bg)] shadow-lg">
             <div className="relative aspect-[16/9] w-full bg-[var(--kavis-bg-muted)]">
               <Image
                 src={activeService.image.src}
@@ -143,7 +147,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
                 type="button"
                 onClick={closeService}
                 aria-label="Close service details"
-                className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--kavis-bg)]/95 text-[var(--kavis-ink)] transition-colors hover:bg-[var(--kavis-surface)]"
+                className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--kavis-bg)]/95 text-[var(--kavis-ink)] transition-colors hover:bg-[var(--kavis-surface)]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
