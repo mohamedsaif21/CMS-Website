@@ -1,0 +1,11 @@
+name: Media Test
+variables:
+  - name: baseUrl
+    value: http://localhost:3001
+    description: ""
+  - name: adminEmail
+    value: "{{process.env.MEDIA_TEST_ADMIN_EMAIL}}"
+    description: ""
+  - name: adminPassword
+    value: "{{process.env.MEDIA_TEST_ADMIN_PASSWORD}}"
+    description: ""

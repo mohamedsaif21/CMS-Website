@@ -1,14 +1,17 @@
-import heroKitchen from "../assets/hero-kitchen.jpg";
-import heroResidence from "../assets/hero-residence.jpg";
-import projectCourtyard from "../assets/project-courtyard.jpg";
-import projectHarbor from "../assets/project-harbor.jpg";
-import projectRidge from "../assets/project-ridge.jpg";
-import serviceKitchenBath from "../assets/service-kitchen-bath.jpg";
-import serviceNewBuild from "../assets/service-new-build.jpg";
-import serviceRenovation from "../assets/service-renovation.jpg";
-import beforePlaceholder from "../assets/before-placeholder.jpg";
-import afterPlaceholder from "../assets/after-placeholder.jpg";
+import { projectsData } from "./projectsData";
+import { servicesData } from "./servicesData";
 import type { WebsiteContent } from "../types/cms";
+
+const heroKitchen = "/assets/hero-kitchen.jpg";
+const heroResidence = "/assets/hero-residence.jpg";
+const projectCourtyard = "/assets/project-courtyard.jpg";
+const projectHarbor = "/assets/project-harbor.jpg";
+const projectRidge = "/assets/project-ridge.jpg";
+const serviceKitchenBath = "/assets/service-kitchen-bath.jpg";
+const serviceNewBuild = "/assets/service-new-build.jpg";
+const serviceRenovation = "/assets/service-renovation.jpg";
+const beforePlaceholder = "/assets/before-placeholder.jpg";
+const afterPlaceholder = "/assets/after-placeholder.jpg";
 
 /**
  * Centralized CMS-ready local mock data.
@@ -101,11 +104,13 @@ export const mockWebsiteContent: WebsiteContent = {
       afterLabel: "After",
       beforeImage: {
         src: beforePlaceholder,
-        alt: "Before renovation showing exposed ceiling timber framing, bare drywall, and unfinished floor",
+        alt: "Original house under construction showing scaffolding, concrete frame, and balcony structure",
+        objectPosition: "50% 100%",
       },
       afterImage: {
         src: afterPlaceholder,
-        alt: "After renovation showing finished marble island, brass pendant lights, dark cabinetry, and wide glass doors",
+        alt: "Completed house showing finished cream facade, brown balcony frame, glass railing, and canopy",
+        objectPosition: "50% 96%",
       },
       note: "Preview comparison imagery — replace with matched site photos via the Admin CMS.",
     },
@@ -147,144 +152,8 @@ export const mockWebsiteContent: WebsiteContent = {
       "We offer five focused residential renovation and waterproofing services under one dependable team.",
   },
 
-  // EXACTLY FIVE SERVICES — concise distinct badges (no repetitive red markings or duplicate labels)
-  services: [
-    {
-      id: "svc-home-renovation",
-      slug: "home-renovation",
-      category: "Home Renovation",
-      badgeLabel: "Living & Layout",
-      title: "Home Renovation",
-      shortDescription:
-        "Update living rooms, bedrooms, floors, and layouts for better comfort, light, and everyday use.",
-      fullDescription:
-        "Our Home Renovation service improves the rooms you use most. Whether opening up a living area, updating old flooring, or refreshing walls and ceilings, we plan every change carefully around your home.",
-      image: {
-        src: serviceRenovation,
-        alt: "Renovated living room with stone fireplace, comfortable sofa, and natural light",
-      },
-      serviceInfo: [
-        { iconKey: "home", label: "Living Spaces" },
-        { iconKey: "layers", label: "Floors & Walls" },
-        { iconKey: "shield", label: "Clean Site Care" },
-      ],
-      deliverables: [
-        "Layout updates and room changes",
-        "Flooring and ceiling renewal",
-        "Door, trim, and storage updates",
-        "Final walkthrough and handover",
-      ],
-      ctaLabel: "View Service",
-    },
-    {
-      id: "svc-bathroom-renovation",
-      slug: "bathroom-renovation",
-      category: "Bathroom Renovation",
-      badgeLabel: "Wet-Area Care",
-      title: "Bathroom Renovation",
-      shortDescription:
-        "Build a clean, watertight bathroom with durable tiles, practical storage, and modern fixtures.",
-      fullDescription:
-        "Good bathroom renovation starts underneath the tiles. We prepare walls and floors properly, install waterproofing to stop leaks, and finish with neat tiling, vanities, and shower glass.",
-      image: {
-        src: serviceKitchenBath,
-        alt: "Renovated bathroom with stone walls, vessel sink, mirror, and black faucet",
-      },
-      serviceInfo: [
-        { iconKey: "droplets", label: "Watertight Prep" },
-        { iconKey: "layers", label: "Tiles & Vanity" },
-        { iconKey: "shield", label: "Leak Protected" },
-      ],
-      deliverables: [
-        "Old tile and fixture removal",
-        "Full wet-area waterproofing",
-        "Wall and floor tiling",
-        "Vanity, mirror, and glass fitting",
-      ],
-      ctaLabel: "View Service",
-    },
-    {
-      id: "svc-kitchen-renovation",
-      slug: "kitchen-renovation",
-      category: "Kitchen Renovation",
-      badgeLabel: "Culinary Space",
-      title: "Kitchen Renovation",
-      shortDescription:
-        "Create a bright, well-organized kitchen with sturdy cabinets, stone counters, and easy workflow.",
-      fullDescription:
-        "We turn dated kitchens into practical spaces made for daily cooking. From smart cabinet layouts and islands to durable countertops and clean finishes, every part is built for regular family life.",
-      image: {
-        src: heroKitchen,
-        alt: "Bright renovated kitchen with wooden island, white cabinets, and pendant lights",
-      },
-      serviceInfo: [
-        { iconKey: "layers", label: "Cabinets & Island" },
-        { iconKey: "wrench", label: "Stone Counters" },
-        { iconKey: "home", label: "Easy Layout" },
-      ],
-      deliverables: [
-        "Practical kitchen layout planning",
-        "Cabinet and island installation",
-        "Stone or quartz countertop fitting",
-        "Sink area and backsplash finishing",
-      ],
-      ctaLabel: "View Service",
-    },
-    {
-      id: "svc-waterproofing",
-      slug: "waterproofing",
-      category: "Waterproofing",
-      badgeLabel: "Leak Protection",
-      title: "Waterproofing",
-      shortDescription:
-        "Protect roofs, balconies, terraces, bathrooms, and exterior walls from leaks and damp damage.",
-      fullDescription:
-        "Water damage weakens structures and ruins interior finishes over time. We inspect where water enters, repair surface cracks, apply durable waterproof coatings or sheets, and check drainage paths.",
-      image: {
-        src: serviceNewBuild,
-        alt: "Protected concrete home base, sealed stone terrace edge, and neat exterior flashing",
-      },
-      serviceInfo: [
-        { iconKey: "droplets", label: "Leak Sealing" },
-        { iconKey: "shield", label: "Moisture Guard" },
-        { iconKey: "wrench", label: "Crack Repair" },
-      ],
-      deliverables: [
-        "Leak and damp inspection",
-        "Crack repair and surface prep",
-        "Protective waterproof coating",
-        "Edge flashing and drainage checks",
-      ],
-      ctaLabel: "View Service",
-    },
-    {
-      id: "svc-full-house-renovation",
-      slug: "full-house-renovation",
-      category: "Full House Renovation",
-      badgeLabel: "Whole Home",
-      title: "Full House Renovation",
-      shortDescription:
-        "Complete home upgrades covering living spaces, kitchen, bathrooms, floors, and waterproofing together.",
-      fullDescription:
-        "When an entire home needs renewal, we manage every stage under one coordinated team. This keeps the look, quality, and schedule consistent across every room from start to finish.",
-      image: {
-        src: projectHarbor,
-        alt: "Bright full house renovation with pale wooden floors and open garden view",
-      },
-      serviceInfo: [
-        { iconKey: "home", label: "Whole Home" },
-        { iconKey: "layers", label: "Kitchen & Bath" },
-        { iconKey: "shield", label: "Waterproofing" },
-      ],
-      deliverables: [
-        "Full home plan and estimate",
-        "Living, kitchen, and bath updates",
-        "Waterproofing for wet and exterior areas",
-        "Coordinated final handover",
-      ],
-      ctaLabel: "View Service",
-    },
-  ],
+  // Independent collection preserving all 5 original Services images unchanged
+  services: servicesData,
 
   projectsHeading: {
     eyebrow: "Our Gallery",
@@ -301,109 +170,8 @@ export const mockWebsiteContent: WebsiteContent = {
     ],
   },
 
-  // Exactly 5 unique sample projects — zero duplicates, zero unnecessary statistics
-  projects: [
-    {
-      id: "proj-living-space",
-      slug: "bright-living-space",
-      title: "Bright Living Space",
-      category: "Home Renovation",
-      location: "Location via CMS",
-      scopeSummary:
-        "Updated living room with natural light, wood flooring, and clean wall finishes.",
-      description:
-        "Sample Home Renovation showcase. Final location, photographs, and completed work notes will be managed through the Admin CMS.",
-      highlights: [
-        "Open seating and living layout",
-        "Natural wood flooring",
-        "Clean neutral wall finish",
-      ],
-      image: {
-        src: serviceRenovation,
-        alt: "Bright renovated living room with natural stone fireplace and wood ceiling",
-      },
-    },
-    {
-      id: "proj-stone-bath",
-      slug: "natural-stone-bathroom",
-      title: "Natural Stone Bathroom",
-      category: "Bathroom Renovation",
-      location: "Location via CMS",
-      scopeSummary:
-        "Watertight bathroom finished with warm stone walls and a simple floating vanity.",
-      description:
-        "Sample Bathroom Renovation showcase. Final location, photographs, and completed work notes will be managed through the Admin CMS.",
-      highlights: [
-        "Full wet-area waterproofing",
-        "Warm stone wall finish",
-        "Floating vanity and simple basin",
-      ],
-      image: {
-        src: serviceKitchenBath,
-        alt: "Renovated bathroom with travertine stone walls and white basin",
-      },
-    },
-    {
-      id: "proj-oak-kitchen",
-      slug: "warm-oak-kitchen",
-      title: "Warm Oak Kitchen",
-      category: "Kitchen Renovation",
-      location: "Location via CMS",
-      scopeSummary:
-        "Bright kitchen built around a wooden island, matte cabinets, and stone counters.",
-      description:
-        "Sample Kitchen Renovation showcase. Final location, photographs, and completed work notes will be managed through the Admin CMS.",
-      highlights: [
-        "Wooden center island",
-        "Matte storage cabinets",
-        "Durable light stone counter",
-      ],
-      image: {
-        src: heroKitchen,
-        alt: "Bright renovated kitchen with wooden island and white cabinets",
-      },
-    },
-    {
-      id: "proj-dry-terrace",
-      slug: "dry-and-protected-terrace",
-      title: "Dry & Protected Terrace",
-      category: "Waterproofing",
-      location: "Location via CMS",
-      scopeSummary:
-        "Exterior terrace edge and wall base sealed to stop rain seepage and dampness.",
-      description:
-        "Sample Waterproofing showcase. Final location, photographs, and inspection notes will be managed through the Admin CMS.",
-      highlights: [
-        "Surface prep and crack repair",
-        "Protective waterproof sealing",
-        "Flashing and drainage check",
-      ],
-      image: {
-        src: serviceNewBuild,
-        alt: "Protected exterior concrete base and sealed limestone terrace edge",
-      },
-    },
-    {
-      id: "proj-garden-home",
-      slug: "garden-view-home",
-      title: "Garden View Home",
-      category: "Full House Renovation",
-      location: "Location via CMS",
-      scopeSummary:
-        "Complete home renewal with pale wood floors and wide sliding doors to the garden.",
-      description:
-        "Sample Full House Renovation showcase. Final location, photographs, and completed work notes will be managed through the Admin CMS.",
-      highlights: [
-        "Cohesive whole-home updates",
-        "Wide doors opening to daylight",
-        "Warm neutral finishes throughout",
-      ],
-      image: {
-        src: projectHarbor,
-        alt: "Airy full house renovation with pale oak floors and green garden view",
-      },
-    },
-  ],
+  // Independent collection using 5 completely unique photographs (zero overlap with Services)
+  projects: projectsData,
 
   // CMS-ready promotional banners (Poster 2 is demonstration content — no invented discounts/prices)
   promoBanners: [

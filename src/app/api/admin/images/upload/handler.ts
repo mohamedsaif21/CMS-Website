@@ -2,7 +2,14 @@
 
 import { isUploadDestination, MEDIA_MAX_FILE_SIZE_BYTES, type UploadDestination } from "@/lib/media/constants";
 import { MediaError, MediaValidationError } from "@/lib/media/errors";
-import type { NormalizedUploadResult, UploadImageInput } from "@/lib/media/upload-core.impl";
+import type { PrepareRegisteredUploadInput } from "@/lib/media/upload-intent";
+import {
+  RegisteredUploadError,
+  RegisteredUploadValidationError,
+  type RegisteredUploadErrorKind,
+  type RegisteredUploadFailure,
+} from "@/lib/media/upload-errors";
+import type { FinalizedRegisteredUpload } from "@/lib/media/upload-orchestrator";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" } as const;
 const MAX_REQUEST_BYTES = 600_000;
@@ -229,8 +236,83 @@ function parseMultipartForm(body: Buffer, boundary: string): ParsedUploadForm {
 export type AdminImageUploadDeps = {
   requireApiAdmin: () => Promise<{ admin: { id: string } | null; error: NextResponse | null }>;
   consumeRateLimit: (adminUserId: string) => Promise<{ allowed: boolean; retryAfter: number; attempts: number }>;
-  uploadImage: (input: UploadImageInput) => Promise<NormalizedUploadResult>;
+  uploadRegisteredImage: (input: PrepareRegisteredUploadInput) => Promise<FinalizedRegisteredUpload>;
 };
+
+type MappedUploadFailure = {
+  status: number;
+  code: string;
+  message: string;
+};
+
+const REGISTERED_UPLOAD_API_ERRORS: Record<RegisteredUploadErrorKind, MappedUploadFailure> = {
+  validation_error: {
+    status: 400,
+    code: "INVALID_IMAGE",
+    message: "Invalid media upload; provider was not contacted.",
+  },
+  database_intent_error: {
+    status: 409,
+    code: "UPLOAD_INTENT_FAILED",
+    message: "Unable to register upload intent; provider was not contacted.",
+  },
+  provider_rejection: {
+    status: 502,
+    code: "UPLOAD_PROVIDER_REJECTED",
+    message: "Media provider rejected the upload. Verify upload status before retrying.",
+  },
+  provider_timeout: {
+    status: 504,
+    code: "UPLOAD_PROVIDER_TIMEOUT",
+    message: "Media provider upload timed out; outcome is unconfirmed. Do not retry without verifying orphan cleanup.",
+  },
+  provider_network_error: {
+    status: 502,
+    code: "UPLOAD_PROVIDER_NETWORK_ERROR",
+    message: "Media provider upload failed due to a connection error; outcome is unconfirmed. Do not retry without verifying orphan cleanup.",
+  },
+  malformed_response: {
+    status: 502,
+    code: "UPLOAD_RESPONSE_INVALID",
+    message: "Media provider returned an invalid upload response; outcome is unconfirmed. Do not retry without verifying orphan cleanup.",
+  },
+  identity_mismatch: {
+    status: 502,
+    code: "UPLOAD_IDENTITY_MISMATCH",
+    message: "Media provider response did not match the registered upload; outcome is unconfirmed. Do not retry without verifying orphan cleanup.",
+  },
+  database_finalization_error: {
+    status: 502,
+    code: "UPLOAD_FINALIZATION_FAILED",
+    message: "Media upload finalization outcome is unconfirmed; inspect the media registry before retrying.",
+  },
+};
+
+function isRegisteredUploadFailure(error: unknown): error is RegisteredUploadFailure {
+  return error instanceof RegisteredUploadError || error instanceof RegisteredUploadValidationError;
+}
+
+function registeredUploadFailureResponse(error: RegisteredUploadFailure): NextResponse {
+  if (error instanceof MediaValidationError) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: error.message,
+        code: error.code,
+        issues: error.issues.map((i) => ({ field: i.field, message: i.message, code: i.code })),
+      },
+      { status: error.status, headers: NO_STORE_HEADERS },
+    );
+  }
+
+  const mapped = REGISTERED_UPLOAD_API_ERRORS[error.kind];
+  const status =
+    (error.kind === "database_intent_error" || error.kind === "database_finalization_error") &&
+    (error.status === 409 || error.status === 502)
+      ? error.status
+      : mapped.status;
+  return jsonError(mapped.message, status, mapped.code);
+}
 
 export async function handleAdminImageUpload(request: Request, deps: AdminImageUploadDeps): Promise<NextResponse> {
   try {
@@ -257,13 +339,22 @@ export async function handleAdminImageUpload(request: Request, deps: AdminImageU
     const body = await readRequestBodyWithLimit(request, MAX_REQUEST_BYTES);
     const form = parseMultipartForm(body, boundary);
 
-    const uploaded = await deps.uploadImage({
+    const uploaded = await deps.uploadRegisteredImage({
       buffer: form.file.bytes,
       destination: form.destination,
       declaredMimeType: form.file.contentType,
       originalName: form.file.filename,
       declaredSizeBytes: form.file.bytes.length,
+      adminUserId: admin.id,
     });
+
+    if (uploaded.status !== "PENDING" || uploaded.uploadedById !== admin.id) {
+      return jsonError(
+        REGISTERED_UPLOAD_API_ERRORS.database_finalization_error.message,
+        REGISTERED_UPLOAD_API_ERRORS.database_finalization_error.status,
+        REGISTERED_UPLOAD_API_ERRORS.database_finalization_error.code,
+      );
+    }
 
     return NextResponse.json(
       {
@@ -288,6 +379,9 @@ export async function handleAdminImageUpload(request: Request, deps: AdminImageU
   } catch (error) {
     if (error instanceof UploadRequestError) {
       return jsonError(error.message, error.status, error.code);
+    }
+    if (isRegisteredUploadFailure(error)) {
+      return registeredUploadFailureResponse(error);
     }
     if (error instanceof MediaValidationError) {
       return NextResponse.json(

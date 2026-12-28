@@ -30,7 +30,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
   const isHomeRoute = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
   const scrollRafRef = useRef<number | null>(null);
 
@@ -45,7 +45,7 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
     (targetId: string) => {
       cancelScrollAnim();
 
-      const headerOffset = (headerRef.current?.offsetHeight ?? 72) + 8;
+      const headerOffset = (topBarRef.current?.offsetHeight ?? 72) + 8;
       let targetY = 0;
 
       if (targetId !== "home") {
@@ -152,7 +152,6 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
 
   return (
     <header
-      ref={headerRef}
       className="sticky top-0 z-40 w-full transition-shadow duration-200"
       style={{
         backgroundColor: "rgba(247, 244, 236, 0.78)",
@@ -169,7 +168,10 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
         Skip to main content
       </a>
 
-      <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:h-20 sm:gap-4 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:px-10">
+      <div
+        ref={topBarRef}
+        className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:h-20 sm:gap-4 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:px-10"
+      >
         {/* Left: Logo + KAVI'S Construction and Renovation */}
         <Link
           href="/#home"

@@ -1,9 +1,8 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 
 import { prisma } from "../src/lib/db";
-import { consumeAdminImageUploadAttempt, ADMIN_IMAGE_UPLOAD_RATE_LIMIT } from "../src/lib/media/upload-rate-limit.impl";
+import { consumeAdminImageUploadAttempt } from "../src/lib/media/upload-rate-limit.impl";
 
 async function main() {
   if (process.env.NODE_ENV === "production") {

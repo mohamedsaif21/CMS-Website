@@ -76,7 +76,7 @@ function SelectContent({
           )}
           {...props}
         >
-          <SelectPrimitive.List className="max-h-72 overflow-y-auto outline-none">
+          <SelectPrimitive.List className="admin-scroll max-h-72 overflow-y-auto outline-none">
             {children}
           </SelectPrimitive.List>
         </SelectPrimitive.Popup>

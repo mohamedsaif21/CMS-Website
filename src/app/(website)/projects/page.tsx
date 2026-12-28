@@ -3,7 +3,6 @@ import { getWebsiteContent } from "@/components/website/data/contentAdapter";
 import { ProjectsGallery } from "@/components/website/ProjectsGallery";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { WebsiteHeader } from "@/components/website/WebsiteHeader";
-import projectRidge from "@/components/website/assets/project-ridge.jpg";
 
 export const metadata: Metadata = {
   title: "Projects | KAVI'S Construction and Renovation",
@@ -12,13 +11,7 @@ export const metadata: Metadata = {
 
 export default async function ProjectsPage() {
   const content = await getWebsiteContent();
-  const galleryImages = [
-    ...content.projects.map((project) => project.image),
-    {
-      src: projectRidge,
-      alt: "Stone and timber residential renovation surrounded by trees in warm afternoon light",
-    },
-  ];
+  const galleryImages = content.projects.map((project) => project.image);
 
   return (
     <div className="flex min-h-screen flex-col">

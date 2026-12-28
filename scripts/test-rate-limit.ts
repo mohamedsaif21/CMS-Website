@@ -1,7 +1,6 @@
-
 import "dotenv/config";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
 
 import { prisma } from "../src/lib/db";
 import {
@@ -18,14 +17,36 @@ async function main() {
     process.env.DATABASE_URL ?? ""
   );
 
+  // Allowlisted databases for test execution, retaining localhost and production restrictions
+  const allowedDatabases = ["/kavis_construction", "/kavis_recovery"];
   if (
     databaseUrl.hostname !== "localhost" ||
-    databaseUrl.pathname !== "/kavis_construction"
+    !allowedDatabases.includes(databaseUrl.pathname)
   ) {
-    throw new Error("Local development database required");
+    throw new Error(
+      `Test database not allowed. Allowed: ${allowedDatabases.join(", ")}. ` +
+        `Detected: ${databaseUrl.pathname} at ${databaseUrl.hostname}`
+    );
   }
 
+  // Preflight collision detection: calculate tracking key using HMAC normalization
+  // convention and verify no existing record before entering mutation block.
   const testEmail = `rate-limit-${randomUUID()}@example.com`;
+  const normalizedEmail = testEmail.trim().toLowerCase();
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (!secret) throw new Error("NEXTAUTH_SECRET is not configured");
+  const testKey = `email:${createHmac("sha256", secret)
+    .update(`email:${normalizedEmail}`)
+    .digest("hex")}`;
+
+  const existingKey = await prisma.loginRateLimit.findUnique({
+    where: { key: testKey },
+  });
+  if (existingKey) {
+    throw new Error(
+      `Key collision detected for test email ${testEmail}. Aborting to prevent data corruption.`
+    );
+  }
 
   try {
     console.log("Starting concurrent rate-limit test...");
@@ -78,5 +99,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-
-  

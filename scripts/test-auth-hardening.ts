@@ -23,9 +23,13 @@ async function main() {
   }
 
   const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
+  const allowedDatabases = [
+    "/kavis_construction",
+    "/kavis_recovery",
+  ];
   if (
     databaseUrl.hostname !== "localhost" ||
-    databaseUrl.pathname !== "/kavis_construction"
+    !allowedDatabases.includes(databaseUrl.pathname)
   ) {
     throw new Error("Local development database required");
   }
@@ -48,6 +52,17 @@ async function main() {
     keyFor("email", throttleEmail),
     keyFor("ip", blockedIp),
   ];
+
+  // Preflight collision detection: check for existing tracking keys before entering try block.
+  const keyCollisionCount = await prisma.loginRateLimit.count({
+    where: { key: { in: keys } },
+  });
+  if (keyCollisionCount > 0) {
+    throw new Error(
+      `Test aborted: ${keyCollisionCount} existing record(s) found matching generated tracking keys. ` +
+        "Abort to prevent data corruption."
+    );
+  }
 
   try {
     // Race: conditional reset and concurrent failed attempt must preserve attempt accounting.
@@ -178,7 +193,6 @@ async function main() {
     await prisma.loginRateLimit.deleteMany({ where: { key: { in: keys } } });
   }
 }
-
 main()
   .catch((error) => {
     console.error("TEST FAILED:", error);

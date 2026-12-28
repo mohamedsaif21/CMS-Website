@@ -8,6 +8,30 @@ datasource db {
 }
 
 // ==========================================
+// MEDIA ASSET ENUMS
+// ==========================================
+
+enum AssetStatus {
+  UPLOADING
+  PENDING
+  ATTACHED
+  DELETE_PENDING
+  DELETING
+  DELETED
+}
+
+enum AssetDestination {
+  branding
+  hero
+  about
+  partners
+  services
+  projects
+  banners
+  blogs
+}
+
+// ==========================================
 // ADMIN AUTHENTICATION
 // ==========================================
 
@@ -19,6 +43,8 @@ model User {
   isActive     Boolean  @default(true) @map("is_active")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
+
+  mediaAssets MediaAsset[]
 
   @@map("users")
 }
@@ -221,4 +247,41 @@ model LoginRateLimit {
 
   @@index([updatedAt])
   @@map("login_rate_limits")
+}
+
+// ==========================================
+// MEDIA ASSET REGISTRY
+// ==========================================
+
+model MediaAsset {
+  id          String           @id @default(uuid()) @db.Uuid
+  fileKey     String           @unique @map("file_key") @db.VarChar(64)
+  fileId      String?          @unique @map("file_id") @db.VarChar(255)
+  fileName    String           @map("file_name")
+  filePath    String           @unique @map("file_path")
+  url         String?
+  destination AssetDestination
+  mimeType    String           @map("mime_type")
+  sizeBytes   Int              @map("size_bytes")
+  width       Int
+  height      Int
+  status      AssetStatus      @default(UPLOADING)
+
+  uploadedById String? @map("uploaded_by_id") @db.Uuid
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  expiresAt           DateTime? @map("expires_at")
+  deleteAttempts      Int       @default(0) @map("delete_attempts")
+  lastDeleteAttemptAt DateTime? @map("last_delete_attempt_at")
+  deletionClaimId     String?   @map("deletion_claim_id") @db.Uuid
+  deletionClaimedAt   DateTime? @map("deletion_claimed_at")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([status, expiresAt])
+  @@index([status, updatedAt])
+  @@index([uploadedById])
+  @@map("media_assets")
 }
