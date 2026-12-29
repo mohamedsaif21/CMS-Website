@@ -1,9 +1,11 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
       "**": false,
-      "main": true
+      "main": true,
+      "test/kaviscms": true
     }
   }
 }
