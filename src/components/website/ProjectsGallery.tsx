@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
 import { FadeIn } from "./FadeIn";
+import { useModalA11y } from "./useModalA11y";
 import type { MediaAsset } from "./types/cms";
 
 interface ProjectsGalleryProps {
@@ -19,6 +20,7 @@ interface ProjectsGalleryProps {
 export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryProps) {
   const HeadingTag = headingAs;
   const [selectedImage, setSelectedImage] = useState<MediaAsset | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
 
@@ -27,29 +29,17 @@ export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryPro
     setSelectedImage(image);
   };
 
-  const closePhoto = () => {
+  const closePhoto = useCallback(() => {
     setSelectedImage(null);
-    window.requestAnimationFrame(() => {
-      lastTriggerRef.current?.focus();
-    });
-  };
+  }, []);
 
-  useEffect(() => {
-    if (!selectedImage) return;
-    closeBtnRef.current?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedImage(null);
-        window.requestAnimationFrame(() => {
-          lastTriggerRef.current?.focus();
-        });
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [selectedImage]);
+  useModalA11y(
+    Boolean(selectedImage),
+    dialogRef,
+    closeBtnRef,
+    lastTriggerRef,
+    closePhoto,
+  );
 
   return (
     <section
@@ -112,6 +102,7 @@ export function ProjectsGallery({ images, headingAs = "h2" }: ProjectsGalleryPro
       {/* Minimal Photo-Only Lightbox */}
       {selectedImage && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Project photograph preview"

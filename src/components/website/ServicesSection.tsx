@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { FadeIn } from "./FadeIn";
+import { useModalA11y } from "./useModalA11y";
 import type { ServiceItem } from "./types/cms";
 
 interface ServicesSectionProps {
@@ -23,6 +24,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
   const HeadingTag = headingAs;
   const [activeService, setActiveService] = useState<ServiceItem | null>(null);
   const dialogTitleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
 
@@ -31,30 +33,17 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
     setActiveService(service);
   };
 
-  const closeService = () => {
+  const closeService = useCallback(() => {
     setActiveService(null);
-    window.requestAnimationFrame(() => {
-      lastTriggerRef.current?.focus();
-    });
-  };
+  }, []);
 
-  useEffect(() => {
-    if (!activeService) return;
-
-    closeButtonRef.current?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setActiveService(null);
-        window.requestAnimationFrame(() => {
-          lastTriggerRef.current?.focus();
-        });
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [activeService]);
+  useModalA11y(
+    Boolean(activeService),
+    dialogRef,
+    closeButtonRef,
+    lastTriggerRef,
+    closeService,
+  );
 
   return (
     <section
@@ -132,7 +121,10 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
             if (e.target === e.currentTarget) closeService();
           }}
         >
-          <div className="kavis-card-radius max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[var(--kavis-border)] bg-[var(--kavis-bg)] shadow-lg">
+          <div
+            ref={dialogRef}
+            className="kavis-card-radius max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-[var(--kavis-border)] bg-[var(--kavis-bg)] shadow-lg"
+          >
             <div className="relative aspect-[16/9] w-full bg-[var(--kavis-bg-muted)]">
               <Image
                 src={activeService.image.src}
