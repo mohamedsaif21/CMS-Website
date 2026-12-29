@@ -196,6 +196,7 @@ export function PromoBanner({ banners }: PromoBannerProps) {
                         alt={banner.image.alt}
                         fill
                         unoptimized
+                        loading="eager"
                         sizes="(max-width: 1024px) 100vw, 50vw"
                         className="kavis-img-focal pointer-events-none object-cover"
                         style={

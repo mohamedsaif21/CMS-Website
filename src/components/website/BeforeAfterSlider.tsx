@@ -158,7 +158,11 @@ export function BeforeAfterSlider({ comparison }: BeforeAfterSliderProps) {
         value={Math.round(position)}
         onChange={handleRangeChange}
         aria-label="Compare before and after renovation"
-        className="absolute inset-0 z-30 h-full w-full cursor-ew-resize appearance-none bg-transparent opacity-0 touch-none"
+        className="peer absolute inset-0 z-30 h-full w-full cursor-ew-resize appearance-none bg-transparent opacity-0 touch-none"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none kavis-card-radius absolute inset-0 z-30 ring-2 ring-transparent peer-focus-visible:ring-[var(--kavis-navy)] peer-focus-visible:ring-offset-2"
       />
     </div>
   );
