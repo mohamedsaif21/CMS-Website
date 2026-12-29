@@ -2,6 +2,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
+import { assertLocalTestDatabase, assertTestBaseUrlNotProduction } from "@/lib/db-guard";
 import { prisma } from "../src/lib/db";
 import { SERVICE_CTA_LABEL } from "../src/lib/services/constants";
 import { createAdminService } from "../src/lib/services/repository";
@@ -104,6 +105,9 @@ async function cleanup(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  assertLocalTestDatabase();
+  assertTestBaseUrlNotProduction();
+
   try {
   const canonicalBefore = (
     await prisma.service.findMany({

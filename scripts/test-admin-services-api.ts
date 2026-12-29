@@ -2,6 +2,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
+import { assertLocalTestDatabase, assertTestBaseUrlNotProduction } from "@/lib/db-guard";
 import { prisma } from "../src/lib/db";
 import { hashPassword } from "../src/lib/password";
 
@@ -149,6 +150,9 @@ async function cleanup(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  assertLocalTestDatabase();
+  assertTestBaseUrlNotProduction();
+
   const adminEmail = process.env.ADMIN_EMAIL;
   const adminPassword = process.env.ADMIN_PASSWORD;
   assert.ok(adminEmail && adminPassword, "Admin credentials are not configured");

@@ -30,6 +30,9 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
     maxAge: 8 * 60 * 60,
+    ...(process.env.NODE_ENV !== "production"
+      ? { useSecureCookies: false }
+      : { useSecureCookies: true }),
   },
 
   pages: {

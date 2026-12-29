@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { input } from "@inquirer/prompts";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 
@@ -143,6 +144,27 @@ async function main() {
 
   if (!connectionString) {
     throw new Error("DATABASE_URL is not configured");
+  }
+
+  const url = new URL(connectionString);
+  if (
+    url.hostname !== "localhost" &&
+    url.hostname !== "127.0.0.1" &&
+    !url.hostname.match(/::1|localhost/i)
+  ) {
+    const proceed = await input({
+      message:
+        "Database URL targets a remote host: " +
+        url.hostname +
+        ". Proceed with service seeding anyway? (y/N)",
+      default: "N",
+    });
+    if (proceed.toLowerCase() !== "y") {
+      console.error("Service seeding aborted: remote database target denied.");
+      process.exitCode = 1;
+      return;
+    }
+    console.warn("⚠️  Service seeding proceeding against remote database: " + url.hostname);
   }
 
   const client = new Client({ connectionString });

@@ -6,6 +6,12 @@ type RequestHeaders = Record<
   string | string[] | undefined
 >;
 
+// Header name that Vercel sets and overwrites with the client's actual IP.
+// Configuring AUTH_TRUSTED_IP_HEADER= x-real-ip is recommended when using Vercel.
+// Other proxy headers (e.g. x-forwarded-for) may contain untrusted chain-of-proxy IPs;
+// normalizeIpAddress rejects comma-separated values, causing fallback to shared bucket.
+const TRUSTED_PROXY_HEADER_VERCEL = "x-real-ip";
+
 const SHARED_IDENTIFIER = "shared-login-client";
 
 function normalizeIpAddress(value: string): string | null {

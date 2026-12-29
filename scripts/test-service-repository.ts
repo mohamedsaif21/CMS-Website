@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
+import { assertLocalTestDatabase, assertTestBaseUrlNotProduction } from "@/lib/db-guard";
 import { prisma } from "../src/lib/db";
 import { SERVICE_CTA_LABEL } from "../src/lib/services/constants";
 import {
@@ -106,6 +107,9 @@ async function cleanup(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  assertLocalTestDatabase();
+  assertTestBaseUrlNotProduction();
+
   try {
     check(
       "verified fallback image exists on disk",
