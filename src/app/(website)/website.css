@@ -268,11 +268,17 @@
   border-bottom: 1px solid var(--kavis-border-strong);
   background-color: transparent;
   padding: 0.7rem 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.5;
   color: var(--kavis-ink);
   transition: border-color 180ms ease;
   border-radius: 0;
+}
+
+@media (min-width: 640px) {
+  .kavis-input {
+    font-size: 0.9375rem;
+  }
 }
 
 .kavis-input::placeholder {

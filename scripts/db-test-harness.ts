@@ -2,6 +2,8 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
+import { Prisma } from "../src/generated/prisma/client";
+
 export type AssetStatus =
   | "UPLOADING"
   | "PENDING"
@@ -42,6 +44,58 @@ export type AssetFixture = {
 };
 
 export type Fingerprint = Record<string, { count: number; digest: string }>;
+
+export const FINGERPRINT_TABLES = [
+  "users",
+  "media_assets",
+  "services",
+  "site_content",
+  "banners",
+  "projects",
+  "project_images",
+  "blogs",
+  "site_settings",
+  "login_rate_limits",
+  "reviews",
+  "enquiries",
+] as const;
+
+export type FingerprintTable = (typeof FINGERPRINT_TABLES)[number];
+
+const FINGERPRINT_TABLE_SET: ReadonlySet<string> = new Set(FINGERPRINT_TABLES);
+
+export type FingerprintQueryClient = {
+  $queryRaw<T = unknown>(
+    query: Prisma.Sql,
+    ...values: unknown[]
+  ): Promise<T>;
+};
+
+export async function captureTableFingerprints(
+  client: FingerprintQueryClient,
+  tables: readonly FingerprintTable[] = FINGERPRINT_TABLES,
+  excludeIdsByTable: Partial<Record<FingerprintTable, readonly string[]>> = {},
+): Promise<Fingerprint> {
+  for (const table of tables) {
+    if (!FINGERPRINT_TABLE_SET.has(table)) {
+      throw new Error(`Unsupported fingerprint table: ${table}`);
+    }
+  }
+
+  const fingerprint: Fingerprint = {};
+  for (const table of tables) {
+    const excluded = excludeIdsByTable[table];
+    const rows = excluded && excluded.length > 0
+      ? await client.$queryRaw<{ count: number; digest: string }[]>(
+          Prisma.sql`SELECT COUNT(*)::int AS count, MD5(COALESCE(STRING_AGG(TO_JSONB(t)::text, '|' ORDER BY t.id), '')) AS digest FROM ${Prisma.raw(`"${table}"`)} t WHERE t.id NOT IN (${Prisma.join(excluded)})`,
+        )
+      : await client.$queryRaw<{ count: number; digest: string }[]>(
+          Prisma.sql`SELECT COUNT(*)::int AS count, MD5(COALESCE(STRING_AGG(TO_JSONB(t)::text, '|' ORDER BY t.id), '')) AS digest FROM ${Prisma.raw(`"${table}"`)} t`,
+        );
+    fingerprint[table] = rows[0];
+  }
+  return fingerprint;
+}
 
 export function sanitizeError(error: unknown): string {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -115,7 +169,6 @@ export async function createDbTestHarness() {
   isolatedUrl.searchParams.delete("schema");
   process.env.DATABASE_URL = isolatedUrl.toString();
 
-  const { Prisma } = await import("../src/generated/prisma/client");
   const { prisma } = await import("../src/lib/db");
   const {
     MediaAttachmentError,
@@ -134,21 +187,6 @@ export async function createDbTestHarness() {
     publicKey: "test-public-key",
   };
 
-  const FINGERPRINT_TABLES = [
-    "users",
-    "media_assets",
-    "services",
-    "site_content",
-    "banners",
-    "projects",
-    "project_images",
-    "blogs",
-    "site_settings",
-    "login_rate_limits",
-    "reviews",
-    "enquiries",
-  ] as const;
-
   const tracked = {
     userIds: new Set<string>(),
     serviceIds: new Set<string>(),
@@ -159,23 +197,15 @@ export async function createDbTestHarness() {
     blogIds: new Set<string>(),
     siteSettingsIds: new Set<number>(),
     mediaAssetIds: new Set<string>(),
+    loginRateLimitsIds: new Set<string>(),
+    reviewsIds: new Set<string>(),
+    enquiriesIds: new Set<string>(),
   };
 
   const cleanupErrors: string[] = [];
 
-  async function captureFingerprintInTx(tx: Tx): Promise<Fingerprint> {
-    const fingerprint: Fingerprint = {};
-    for (const table of FINGERPRINT_TABLES) {
-      const rows = await tx.$queryRaw<{ count: number; digest: string }[]>(
-        Prisma.sql`SELECT COUNT(*)::int AS count, MD5(COALESCE(STRING_AGG(TO_JSONB(t)::text, '|' ORDER BY t.id), '')) AS digest FROM ${Prisma.raw(`"${table}"`)} t`,
-      );
-      fingerprint[table] = rows[0];
-    }
-    return fingerprint;
-  }
-
   async function captureFingerprint(): Promise<Fingerprint> {
-    return prisma.$transaction((tx) => captureFingerprintInTx(tx), {
+    return prisma.$transaction((tx) => captureTableFingerprints(tx), {
       isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
     });
   }
@@ -354,6 +384,9 @@ export async function createDbTestHarness() {
       for (const id of tracked.blogIds) {
         await prisma.blog.deleteMany({ where: { id } });
       }
+      for (const id of tracked.enquiriesIds) {
+        await prisma.enquiry.deleteMany({ where: { id } });
+      }
       for (const id of tracked.serviceIds) {
         await prisma.service.deleteMany({ where: { id } });
       }
@@ -363,11 +396,18 @@ export async function createDbTestHarness() {
       for (const id of tracked.mediaAssetIds) {
         await prisma.mediaAsset.deleteMany({ where: { id } });
       }
+      for (const id of tracked.loginRateLimitsIds) {
+        await prisma.loginRateLimit.deleteMany({ where: { id } });
+      }
+      for (const id of tracked.reviewsIds) {
+        await prisma.review.deleteMany({ where: { id } });
+      }
       for (const id of tracked.userIds) {
         await prisma.user.deleteMany({ where: { id } });
       }
     } catch (error) {
       cleanupErrors.push(sanitizeError(error));
+      throw new Error(`Cleanup failed: ${cleanupErrors.join("; ")}`);
     }
   }
 
@@ -398,4 +438,4 @@ export async function createDbTestHarness() {
   };
 }
 
-export type DbTestHarness = any;
+export type DbTestHarness = Awaited<ReturnType<typeof createDbTestHarness>>;
