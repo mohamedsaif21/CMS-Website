@@ -17,7 +17,7 @@ export default async function BlogsPage() {
     <div className="flex min-h-screen flex-col">
       <WebsiteHeader site={content.site} navigation={content.navigation} />
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="flex-1 bg-[var(--kavis-bg)]">
         <BlogsSection
           heading={content.blogsHeading}
           posts={content.blogs}

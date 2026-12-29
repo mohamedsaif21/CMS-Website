@@ -17,7 +17,7 @@ export default async function ProjectsPage() {
     <div className="flex min-h-screen flex-col">
       <WebsiteHeader site={content.site} navigation={content.navigation} />
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="flex-1 bg-[var(--kavis-bg)]">
         <ProjectsGallery images={galleryImages} headingAs="h1" />
       </main>
 
