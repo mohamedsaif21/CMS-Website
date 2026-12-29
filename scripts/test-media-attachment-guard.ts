@@ -105,6 +105,8 @@ type MockOptions = {
   reloadedAsset?: Row | null;
   casAsset?: Row | null;
   references?: Partial<Record<Delegate, number>>;
+  referenceDelayMs?: number;
+  beforeCas?: (where: Record<string, unknown>) => void | Promise<void>;
   lockError?: unknown;
   casError?: unknown;
 };
@@ -114,6 +116,7 @@ function makeTx(options: MockOptions = {}) {
   const lockCalls: { query: string; values: unknown[] }[] = [];
   const casCalls: { where: Record<string, unknown>; data: Row }[] = [];
   const referenceCalls: { delegate: Delegate; where: Record<string, unknown> }[] = [];
+  let lastReferenceFinishedAt = 0;
   const initial = options.initialAsset === undefined ? makeAsset() : options.initialAsset;
   const reloaded =
     options.reloadedAsset === undefined ? initial : options.reloadedAsset;
@@ -146,6 +149,7 @@ function makeTx(options: MockOptions = {}) {
       }) => {
         calls.push("updateManyAndReturn");
         casCalls.push({ where, data });
+        await options.beforeCas?.(where);
         if (options.casError !== undefined) throw options.casError;
         const candidate = options.casAsset === undefined ? current : options.casAsset;
         if (candidate && matchesWhere(candidate, where)) {
@@ -170,6 +174,10 @@ function makeTx(options: MockOptions = {}) {
         assert.equal(where.id, undefined);
         assert.equal(where.isActive, undefined);
         assert.equal(where.isPublished, undefined);
+        if (options.referenceDelayMs) {
+          await new Promise((resolve) => setTimeout(resolve, options.referenceDelayMs));
+        }
+        lastReferenceFinishedAt = Date.now();
         return options.references?.[delegate] ?? 0;
       },
     };
@@ -182,6 +190,7 @@ function makeTx(options: MockOptions = {}) {
     casCalls,
     referenceCalls,
     getAsset: () => current,
+    getLastReferenceFinishedAt: () => lastReferenceFinishedAt,
   };
 }
 
@@ -222,7 +231,7 @@ async function main() {
   assert.equal(success.lockCalls.length, 1);
   assert.equal(
     success.lockCalls[0].query,
-    "SELECT pg_advisory_xact_lock(hashtextextended('kavis:media-asset:' || ?::text, 0))",
+    "SELECT pg_advisory_xact_lock(hashtextextended('kavis:media-asset:' || ?::text, 0))::text AS lock",
   );
   assert.deepEqual(success.lockCalls[0].values, [assetId]);
   assert.ok(success.calls.indexOf("$queryRaw") < success.calls.indexOf("findUnique:id"));
@@ -239,12 +248,10 @@ async function main() {
   assert.equal(success.casCalls[0].where.deletionClaimId, null);
   assert.equal(success.casCalls[0].where.deletionClaimedAt, null);
   assert.equal(success.casCalls[0].where.deletedAt, null);
-  const andClauses = success.casCalls[0].where.AND as Row[];
-  assert.equal(andClauses.length, 1);
-  const expiryOr = andClauses[0].OR as Row[];
-  assert.deepEqual(expiryOr[0], { expiresAt: null });
-  const gt = (expiryOr[1].expiresAt as { gt: Date }).gt;
-  assert.ok(gt instanceof Date && Math.abs(Date.now() - gt.getTime()) < 10_000);
+  assert.equal(success.casCalls[0].where.AND, undefined);
+  const expiryFilter = success.casCalls[0].where.expiresAt as { gt?: unknown };
+  assert.ok(expiryFilter && expiryFilter.gt instanceof Date);
+  assert.ok(Math.abs(Date.now() - expiryFilter.gt.getTime()) < 10_000);
   assert.equal(success.getAsset()?.status, "ATTACHED");
   assert.equal(success.getAsset()?.expiresAt, null);
 
@@ -310,6 +317,41 @@ async function main() {
   );
   assert.equal(casExpired.casCalls.length, 1);
   assert.equal(casExpired.getAsset()?.status, "PENDING");
+
+  const casNullExpiry = makeTx({ casAsset: makeAsset({ expiresAt: null }) });
+  await expectAttachmentError(
+    () => attachRegisteredMedia(casNullExpiry.tx, input),
+    "SERVICE_MEDIA_CONFLICT",
+    409,
+  );
+  assert.equal(casNullExpiry.casCalls.length, 1);
+  assert.equal(casNullExpiry.getAsset()?.status, "PENDING");
+
+  const casFreshHolder: { mock?: ReturnType<typeof makeTx> } = {};
+  const casFreshOptions: MockOptions = {
+    referenceDelayMs: 15,
+    beforeCas: (where) => {
+      const gt = (where.expiresAt as { gt?: unknown })?.gt;
+      assert.ok(gt instanceof Date);
+      const finished = casFreshHolder.mock?.getLastReferenceFinishedAt() ?? 0;
+      assert.ok(finished > 0);
+      assert.ok(
+        gt.getTime() >= finished - 2,
+        "CAS expiry threshold must be captured after the reference scan",
+      );
+      casFreshOptions.casAsset = makeAsset({
+        expiresAt: new Date(gt.getTime() - 1),
+      });
+    },
+  };
+  casFreshHolder.mock = makeTx(casFreshOptions);
+  await expectAttachmentError(
+    () => attachRegisteredMedia(casFreshHolder.mock!.tx, input),
+    "SERVICE_MEDIA_CONFLICT",
+    409,
+  );
+  assert.equal(casFreshHolder.mock!.casCalls.length, 1);
+  assert.equal(casFreshHolder.mock!.getAsset()?.status, "PENDING");
 
   const casRaced = makeTx({ casAsset: null });
   await expectAttachmentError(

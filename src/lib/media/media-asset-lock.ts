@@ -39,7 +39,7 @@ export async function acquireMediaAssetAdvisoryLock(
   assetId: string,
 ): Promise<void> {
   mediaAssetAdvisoryLockKey(assetId);
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('kavis:media-asset:' || ${assetId}::text, 0))`;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended('kavis:media-asset:' || ${assetId}::text, 0))::text AS lock`;
 }
 
 export async function withMediaAssetAdvisoryLock<T>(

@@ -68,7 +68,7 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="bg-[#fbfaf6] px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
+      className="bg-[var(--kavis-bg)] px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
     >
       <div className="mx-auto max-w-7xl">
         <FadeIn>
@@ -77,19 +77,19 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
               <p className="kavis-eyebrow mb-3">{heading.eyebrow}</p>
               <h1
                 id="projects-heading"
-                className="kavis-font-serif text-[clamp(2.125rem,3.6vw,3rem)] font-medium leading-[1.14] text-[#1e1d1a]"
+                className="kavis-font-serif text-[clamp(2.125rem,3.6vw,3rem)] font-medium leading-[1.14] text-[var(--kavis-ink)]"
               >
                 {heading.heading}
               </h1>
             </div>
-            <p className="max-w-md text-[0.9375rem] leading-[1.68] text-[#585249] sm:text-[1rem]">
+            <p className="max-w-md text-[0.9375rem] leading-[1.68] text-[var(--kavis-ink-secondary)] sm:text-[1rem]">
               {heading.description}
             </p>
           </div>
         </FadeIn>
 
         {/* Category Filter Buttons */}
-        <div className="mt-10 flex flex-wrap gap-2 border-b border-[#e8e2d7] pb-6">
+        <div className="mt-10 flex flex-wrap gap-2 border-b border-[var(--kavis-border)] pb-6">
           <div
             role="group"
             aria-label="Filter projects by category"
@@ -105,8 +105,8 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
                   onClick={() => setSelectedCategory(category)}
                   className={`min-h-[40px] rounded-full border px-4 py-2 text-[0.8125rem] font-medium transition-colors duration-200 ${
                     isSelected
-                      ? "border-[#1e1d1a] bg-[#1e1d1a] text-[#fbfaf6]"
-                      : "border-[#dfd8cb] bg-[#ffffff] text-[#585249] hover:border-[#1e1d1a] hover:text-[#1e1d1a]"
+                      ? "border-[var(--kavis-navy)] bg-[var(--kavis-navy)] text-[var(--kavis-surface)]"
+                      : "border-[var(--kavis-border)] bg-[var(--kavis-surface)] text-[var(--kavis-ink-secondary)] hover:border-[var(--kavis-navy)] hover:text-[var(--kavis-ink)]"
                   }`}
                 >
                   {category}
@@ -128,9 +128,9 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
                 delayMs={(index % 2) * 55}
                 className={isWideLead ? "md:col-span-2" : ""}
               >
-                <article className="flex h-full flex-col overflow-hidden rounded-[22px] border border-[#e3dcd0] bg-[#ffffff] p-3.5 transition-colors duration-200 hover:border-[#c9beac]">
+                <article className="flex h-full flex-col overflow-hidden rounded-[22px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-3.5 transition-colors duration-200 hover:border-[var(--kavis-border-strong)]">
                   <div
-                    className={`relative w-full overflow-hidden rounded-[16px] bg-[#eae3d7] ${
+                    className={`relative w-full overflow-hidden rounded-[16px] bg-[var(--kavis-bg-muted)] ${
                       isWideLead
                         ? "aspect-[16/9] md:aspect-[21/9]"
                         : "aspect-[16/10]"
@@ -148,19 +148,19 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
                       }
                       className="object-cover"
                     />
-                    <span className="absolute top-3.5 left-3.5 inline-flex items-center rounded-full border border-white/20 bg-[#1b1a17]/75 px-3 py-1 text-[0.75rem] font-medium leading-none text-[#ffffff]">
+                    <span className="absolute top-3.5 left-3.5 inline-flex items-center rounded-full border border-white/20 bg-[var(--kavis-scrim)]/75 px-3 py-1 text-[0.75rem] font-medium leading-none text-[var(--kavis-surface)]">
                       {project.category}
                     </span>
                   </div>
 
                   <div className="flex flex-1 flex-col gap-3 px-2 pt-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <h2 className="kavis-font-serif text-[1.375rem] font-medium leading-[1.25] text-[#1e1d1a]">
+                      <h2 className="kavis-font-serif text-[1.375rem] font-medium leading-[1.25] text-[var(--kavis-ink)]">
                         {project.title}
                       </h2>
-                      <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-[#686157]">
+                      <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-[var(--kavis-ink-secondary)]">
                         <MapPin
-                          className="h-3.5 w-3.5 shrink-0 text-[#8e6d51]"
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--kavis-navy)]"
                           aria-hidden="true"
                         />
                         <span>{project.location}</span>
@@ -170,7 +170,7 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
                     <button
                       type="button"
                       onClick={(e) => openProject(project, e.currentTarget)}
-                      className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-full border border-[#2b2925] bg-transparent px-6 py-2 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#1e1d1a] hover:text-[#fbfaf6]"
+                      className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-full border border-[var(--kavis-border-strong)] bg-transparent px-6 py-2 text-[0.8125rem] font-medium text-[var(--kavis-ink)] transition-colors duration-200 hover:border-[var(--kavis-navy)] hover:bg-[var(--kavis-navy)] hover:text-[var(--kavis-surface)]"
                     >
                       View Details
                     </button>
@@ -188,13 +188,13 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby={dialogTitleId}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1b19]/65 p-4 backdrop-blur-[2px] sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--kavis-scrim)]/65 p-4 backdrop-blur-[2px] sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeProject();
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[24px] border border-[#e5dfd4] bg-[#fbfaf6] shadow-xl">
-            <div className="relative aspect-[16/9] w-full bg-[#eae3d7]">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[24px] border border-[var(--kavis-border)] bg-[var(--kavis-bg)] shadow-xl">
+            <div className="relative aspect-[16/9] w-full bg-[var(--kavis-bg-muted)]">
               <Image
                 src={activeProject.image.src}
                 alt={activeProject.image.alt}
@@ -207,7 +207,7 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
                 type="button"
                 onClick={closeProject}
                 aria-label="Close project details"
-                className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#fbfaf6]/95 text-[#1e1d1a] transition-colors hover:bg-[#ffffff]"
+                className="absolute top-4 right-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--kavis-bg)]/95 text-[var(--kavis-ink)] transition-colors hover:bg-[var(--kavis-surface)]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -217,33 +217,33 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
               <p className="kavis-eyebrow">{activeProject.category}</p>
               <h3
                 id={dialogTitleId}
-                className="kavis-font-serif mt-2 text-[1.75rem] font-medium leading-[1.2] text-[#1e1d1a]"
+                className="kavis-font-serif mt-2 text-[1.75rem] font-medium leading-[1.2] text-[var(--kavis-ink)]"
               >
                 {activeProject.title}
               </h3>
 
-              <p className="mt-2 flex items-center gap-1.5 text-[0.875rem] text-[#686157]">
-                <MapPin className="h-4 w-4 text-[#8e6d51]" aria-hidden="true" />
+              <p className="mt-2 flex items-center gap-1.5 text-[0.875rem] text-[var(--kavis-ink-secondary)]">
+                <MapPin className="h-4 w-4 text-[var(--kavis-navy)]" aria-hidden="true" />
                 <span>{activeProject.location}</span>
               </p>
 
-              <p className="mt-4 text-[0.9375rem] leading-[1.7] text-[#585249] sm:text-[1rem]">
+              <p className="mt-4 text-[0.9375rem] leading-[1.7] text-[var(--kavis-ink-secondary)] sm:text-[1rem]">
                 {activeProject.description}
               </p>
 
               <div className="mt-6">
-                <h4 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[#1e1d1a] uppercase">
+                <h4 className="font-sans text-[0.75rem] font-medium tracking-[0.12em] text-[var(--kavis-ink)] uppercase">
                   Key Highlights
                 </h4>
                 <ul className="mt-3 space-y-2">
                   {activeProject.highlights.map((highlight) => (
                     <li
                       key={highlight}
-                      className="flex items-start gap-2 text-[0.9375rem] text-[#585249]"
+                      className="flex items-start gap-2 text-[0.9375rem] text-[var(--kavis-ink-secondary)]"
                     >
                       <span
                         aria-hidden="true"
-                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8e6d51]"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--kavis-navy)]"
                       />
                       <span>{highlight}</span>
                     </li>
@@ -251,18 +251,18 @@ export function ProjectsSection({ heading, projects }: ProjectsSectionProps) {
                 </ul>
               </div>
 
-              <div className="mt-7 flex flex-col gap-3 border-t border-[#e5dfd4] pt-6 sm:flex-row sm:justify-end">
+              <div className="mt-7 flex flex-col gap-3 border-t border-[var(--kavis-border)] pt-6 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={closeProject}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#cfc7ba] px-6 py-2.5 text-[0.8125rem] font-medium text-[#1e1d1a] transition-colors hover:border-[#1e1d1a]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--kavis-border-strong)] px-6 py-2.5 text-[0.8125rem] font-medium text-[var(--kavis-ink)] transition-colors hover:border-[var(--kavis-ink)]"
                 >
                   Close
                 </button>
                 <Link
                   href={`/booking?service=${encodeURIComponent(activeProject.category)}`}
                   onClick={() => setActiveProject(null)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#1e1d1a] px-6 py-2.5 text-[0.8125rem] font-medium text-[#fbfaf6] transition-colors hover:bg-[#5c614c]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[var(--kavis-navy)] px-6 py-2.5 text-[0.8125rem] font-medium text-[var(--kavis-surface)] transition-colors hover:bg-[var(--kavis-navy-hover)]"
                 >
                   Book a Consultation
                 </Link>

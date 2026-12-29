@@ -3,17 +3,6 @@ import { servicesData } from "./servicesData";
 import { websiteImages } from "./websiteImages";
 import type { WebsiteContent } from "../types/cms";
 
-const heroKitchen = "/assets/hero-kitchen.jpg";
-const heroResidence = "/assets/hero-residence.jpg";
-const projectCourtyard = "/assets/project-courtyard.jpg";
-const projectHarbor = "/assets/project-harbor.jpg";
-const projectRidge = "/assets/project-ridge.jpg";
-const serviceKitchenBath = "/assets/service-kitchen-bath.jpg";
-const serviceNewBuild = "/assets/service-new-build.jpg";
-const serviceRenovation = "/assets/service-renovation.jpg";
-const beforePlaceholder = "/assets/before-placeholder.jpg";
-const afterPlaceholder = "/assets/after-placeholder.jpg";
-
 /**
  * Centralized CMS-ready local mock data.
  * All image references resolve through `websiteImages.ts` -> `/images/website/...`.

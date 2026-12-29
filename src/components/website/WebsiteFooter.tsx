@@ -107,52 +107,26 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
   );
 
   return (
-    <footer className="relative overflow-hidden bg-[#040241] text-[#eef0f8]">
-      {/* Subtle architectural blueprint grid texture */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(243, 201, 62, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(243, 201, 62, 0.045) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-
+    <footer className="relative overflow-hidden bg-[var(--kavis-footer-bg)] text-[var(--kavis-footer-ink)]">
       {/* Top Consultation CTA Band */}
-      <div className="relative border-b border-[#f3c93e]/20">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-18">
-          <div className="relative overflow-hidden rounded-[22px] border border-[#f3c93e]/30 bg-[#080652] px-6 py-10 sm:rounded-[28px] sm:px-12 sm:py-14 lg:flex lg:items-center lg:justify-between lg:gap-10 lg:px-16">
-            {/* Subtle architectural background photograph under deep navy overlay */}
-            <Image
-              src={websiteImages.home.hero.src}
-              alt=""
-              fill
-              unoptimized
-              sizes="(max-width: 1280px) 100vw, 1280px"
-              className="pointer-events-none object-cover object-center opacity-20"
-              aria-hidden="true"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#040241]/95 via-[#040241]/85 to-[#070556]/75"
-            />
-
-            <div className="relative z-10 max-w-2xl">
-              <div className="mb-3 h-[2px] w-10 bg-[#f3c93e]" aria-hidden="true" />
-              <h2 className="kavis-font-serif text-[1.75rem] font-semibold leading-[1.22] tracking-[-0.01em] text-[#ffffff] sm:text-[2.25rem] lg:text-[2.5rem]">
+      <div className="relative border-b border-[var(--kavis-footer-border)]">
+        <div className="kavis-container py-4 sm:py-7 lg:py-8">
+          <div className="kavis-card-radius relative flex flex-col gap-4 border border-[var(--kavis-footer-border)] bg-[var(--kavis-footer-cta-bg)] px-4 py-5 sm:gap-5 sm:px-8 sm:py-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-10 lg:py-7">
+            <div className="max-w-2xl">
+              <div className="mb-2 h-[2px] w-9 bg-[var(--kavis-footer-accent)] sm:mb-2.5" aria-hidden="true" />
+              <h2 className="font-serif text-[clamp(1.375rem,1.15rem+0.85vw,1.875rem)] font-medium leading-[1.2] tracking-[-0.015em] text-[var(--kavis-footer-ink)]">
                 Ready to Transform Your Home?
               </h2>
-              <p className="mt-3 text-[0.9375rem] leading-[1.65] text-[#d5daec] sm:text-[1.0625rem]">
+              <p className="mt-1.5 text-[0.875rem] leading-[1.5] text-[var(--kavis-footer-ink-secondary)] sm:mt-2 sm:text-[0.9375rem] sm:leading-[1.55]">
                 Let&apos;s discuss your renovation plans and turn your ideas into a
                 beautiful living space.
               </p>
             </div>
 
-            <div className="relative z-10 mt-7 shrink-0 lg:mt-0">
+            <div className="shrink-0">
               <Link
                 href={site.headerCtaHref}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#f3c93e] px-7 py-3 text-[0.9375rem] font-semibold text-[#040241] shadow-sm transition-colors duration-200 hover:bg-[#ffe066] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f3c93e]"
+                className="kavis-btn-text inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kavis-footer-accent)] px-6 py-2.5 font-semibold text-[var(--kavis-footer-copyright-bg)] shadow-sm transition-colors duration-200 hover:bg-[var(--kavis-footer-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-footer-accent)] sm:min-h-[46px] sm:w-auto"
               >
                 <span>Book a Consultation</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -163,66 +137,68 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
       </div>
 
       {/* Main 4-Column Footer */}
-      <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-12 lg:grid-cols-[1.35fr_0.72fr_0.95fr_1.35fr] lg:gap-10">
+      <div className="kavis-container relative py-6 sm:py-11 lg:py-12">
+        <div className="grid grid-cols-1 gap-5 min-[360px]:grid-cols-2 min-[360px]:gap-x-4 min-[360px]:gap-y-5 sm:gap-x-8 sm:gap-y-9 md:grid-cols-3 lg:grid-cols-[1.3fr_0.75fr_0.95fr_1.35fr] lg:gap-8 xl:gap-10">
           {/* Column 1 – Company */}
-          <div className="sm:col-span-2 lg:col-span-1">
+          <div className="flex items-start gap-3.5 min-[360px]:col-span-2 sm:col-span-2 sm:gap-6 md:col-span-3 lg:col-span-1 lg:block">
             <Link
               href="/#home"
               onClick={(e) => handleNavClick(e, "/#home")}
-              className="inline-block"
+              className="inline-block shrink-0 rounded-xl"
             >
-              <div className="inline-flex overflow-hidden rounded-xl border border-[#f3c93e]/35 bg-[#040241] p-2.5 shadow-sm">
+              <div className="inline-flex overflow-hidden rounded-xl border border-[var(--kavis-footer-border)] bg-[var(--kavis-footer-copyright-bg)] p-1.5 shadow-sm sm:p-2">
                 <Image
                   src={websiteImages.logo.full.src}
                   alt={websiteImages.logo.full.alt}
                   width={220}
                   height={155}
                   unoptimized
-                  className="h-auto w-[188px] object-contain sm:w-[216px]"
+                  className="h-auto w-[84px] object-contain min-[360px]:w-[96px] sm:w-[148px]"
                 />
               </div>
             </Link>
 
-            <h3 className="kavis-font-serif mt-5 text-[1.25rem] font-medium leading-[1.3] text-[#ffffff]">
-              {site.brandName}
-            </h3>
+            <div className="min-w-0 lg:mt-4">
+              <h3 className="font-serif text-[1.0625rem] font-medium leading-[1.28] tracking-[-0.01em] text-[var(--kavis-footer-ink)] sm:text-[1.25rem] sm:leading-[1.3]">
+                {site.brandName}
+              </h3>
 
-            <p className="mt-3 max-w-sm text-[0.9375rem] leading-[1.68] text-[#ccd2e6]">
-              {footer.summary}
-            </p>
+              <p className="mt-1.5 max-w-sm text-[0.8125rem] leading-[1.5] text-[var(--kavis-footer-ink-secondary)] sm:kavis-desc sm:mt-2 sm:text-[0.875rem] sm:leading-[1.58]">
+                {footer.summary}
+              </p>
 
-            {realSocialLinks.length > 0 && (
-              <div className="mt-5 flex flex-wrap items-center gap-3">
-                {realSocialLinks.map((social) => (
-                  <a
-                    key={social.platform}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.label}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#f3c93e]/35 text-[#f3c93e] transition-colors hover:bg-[#f3c93e] hover:text-[#040241]"
-                  >
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                ))}
-              </div>
-            )}
+              {realSocialLinks.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5">
+                  {realSocialLinks.map((social) => (
+                    <a
+                      key={social.platform}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={social.label}
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--kavis-footer-accent-border)] text-[var(--kavis-footer-accent)] transition-colors hover:bg-[var(--kavis-footer-accent)] hover:text-[var(--kavis-footer-copyright-bg)]"
+                    >
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Column 2 – Quick Links */}
           <div>
-            <h3 className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#ffffff]">
+            <h3 className="font-sans text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[var(--kavis-footer-ink)]">
               Quick Links
             </h3>
-            <div className="mt-2.5 h-[2px] w-8 bg-[#f3c93e]" aria-hidden="true" />
-            <ul className="mt-5 space-y-2.5">
+            <div className="mt-1.5 h-[2px] w-7 bg-[var(--kavis-footer-accent)] sm:mt-2" aria-hidden="true" />
+            <ul className="mt-2 space-y-0 sm:mt-3.5 sm:space-y-0.5">
               {footer.exploreLinks.map((item) => (
                 <li key={item.id}>
                   <Link
                     href={item.href}
                     onClick={(e) => handleNavClick(e, item.href)}
-                    className="inline-flex items-center py-0.5 text-[0.9375rem] text-[#cfd5e8] transition-colors duration-150 hover:text-[#f3c93e]"
+                    className="inline-flex min-h-[44px] items-center py-1 text-[0.875rem] text-[var(--kavis-footer-ink-secondary)] transition-colors duration-150 hover:text-[var(--kavis-footer-accent)] sm:py-1.5 sm:text-[0.9375rem]"
                   >
                     {item.label}
                   </Link>
@@ -233,17 +209,17 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
 
           {/* Column 3 – Our Services */}
           <div>
-            <h3 className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#ffffff]">
+            <h3 className="font-sans text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[var(--kavis-footer-ink)]">
               Our Services
             </h3>
-            <div className="mt-2.5 h-[2px] w-8 bg-[#f3c93e]" aria-hidden="true" />
-            <ul className="mt-5 space-y-2.5">
+            <div className="mt-1.5 h-[2px] w-7 bg-[var(--kavis-footer-accent)] sm:mt-2" aria-hidden="true" />
+            <ul className="mt-2 space-y-0 sm:mt-3.5 sm:space-y-0.5">
               {footer.serviceLinks.map((item) => (
                 <li key={item.label}>
                   <Link
                     href={item.href}
                     onClick={(e) => handleNavClick(e, item.href)}
-                    className="inline-flex items-center py-0.5 text-[0.9375rem] text-[#cfd5e8] transition-colors duration-150 hover:text-[#f3c93e]"
+                    className="inline-flex min-h-[44px] items-center py-1 text-[0.875rem] leading-[1.35] text-[var(--kavis-footer-ink-secondary)] transition-colors duration-150 hover:text-[var(--kavis-footer-accent)] sm:py-1.5 sm:text-[0.9375rem]"
                   >
                     {item.label}
                   </Link>
@@ -253,45 +229,45 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
           </div>
 
           {/* Column 4 – Contact Information */}
-          <div>
-            <h3 className="font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#ffffff]">
+          <div className="min-[360px]:col-span-2 sm:col-span-2 md:col-span-1">
+            <h3 className="font-sans text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[var(--kavis-footer-ink)]">
               Contact Information
             </h3>
-            <div className="mt-2.5 h-[2px] w-8 bg-[#f3c93e]" aria-hidden="true" />
-            <ul className="mt-5 space-y-4 text-[0.9375rem] text-[#cfd5e8]">
+            <div className="mt-1.5 h-[2px] w-7 bg-[var(--kavis-footer-accent)] sm:mt-2" aria-hidden="true" />
+            <ul className="mt-2.5 space-y-1.5 text-[0.875rem] text-[var(--kavis-footer-ink-secondary)] sm:mt-4 sm:space-y-3 sm:text-[0.9375rem]">
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f3c93e]/30 bg-[#f3c93e]/10">
-                  <MapPin className="h-4 w-4 text-[#f3c93e]" aria-hidden="true" />
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--kavis-footer-accent-border)] bg-[var(--kavis-footer-accent-tint)]">
+                  <MapPin className="h-4 w-4 text-[var(--kavis-footer-accent)]" aria-hidden="true" />
                 </span>
                 <a
                   href={site.addressMapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="leading-[1.6] transition-colors duration-150 hover:text-[#f3c93e]"
+                  className="inline-flex min-h-[44px] min-w-0 items-center py-0.5 leading-[1.5] transition-colors duration-150 hover:text-[var(--kavis-footer-accent)] sm:py-1 sm:leading-[1.55]"
                 >
                   {site.studioAddress}
                 </a>
               </li>
 
               <li className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f3c93e]/30 bg-[#f3c93e]/10">
-                  <Phone className="h-4 w-4 text-[#f3c93e]" aria-hidden="true" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--kavis-footer-accent-border)] bg-[var(--kavis-footer-accent-tint)]">
+                  <Phone className="h-4 w-4 text-[var(--kavis-footer-accent)]" aria-hidden="true" />
                 </span>
                 <a
                   href={`tel:${site.contactPhone.replace(/[^+\d]/g, "")}`}
-                  className="py-1 transition-colors duration-150 hover:text-[#f3c93e]"
+                  className="inline-flex min-h-[44px] min-w-0 items-center py-1 transition-colors duration-150 hover:text-[var(--kavis-footer-accent)]"
                 >
                   {site.contactPhone}
                 </a>
               </li>
 
               <li className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#f3c93e]/30 bg-[#f3c93e]/10">
-                  <Mail className="h-4 w-4 text-[#f3c93e]" aria-hidden="true" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--kavis-footer-accent-border)] bg-[var(--kavis-footer-accent-tint)]">
+                  <Mail className="h-4 w-4 text-[var(--kavis-footer-accent)]" aria-hidden="true" />
                 </span>
                 <a
                   href={`mailto:${site.contactEmail}`}
-                  className="py-1 text-[0.875rem] transition-colors duration-150 hover:text-[#f3c93e] sm:text-[0.9375rem]"
+                  className="inline-flex min-h-[44px] min-w-0 items-center [overflow-wrap:anywhere] py-1 text-[0.875rem] leading-[1.4] transition-colors duration-150 hover:text-[var(--kavis-footer-accent)] md:text-[0.8125rem] lg:text-[0.9375rem]"
                 >
                   {site.contactEmail}
                 </a>
@@ -302,16 +278,16 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
       </div>
 
       {/* Bottom Copyright Bar */}
-      <div className="relative border-t border-[#f3c93e]/20 bg-[#03022d]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-[0.8125rem] text-[#b9c0d8] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+      <div className="relative border-t border-[var(--kavis-footer-border)] bg-[var(--kavis-footer-copyright-bg)]">
+        <div className="kavis-container flex flex-col items-center gap-2 py-3.5 text-center text-[0.75rem] text-[var(--kavis-footer-ink-secondary)] sm:flex-row sm:items-center sm:justify-between sm:py-5 sm:text-left sm:text-[0.8125rem]">
           <p>{site.copyrightText}</p>
           {footer.legalLinks.length > 0 && (
-            <div className="flex flex-wrap gap-5">
+            <div className="flex flex-wrap justify-center gap-5 sm:justify-end">
               {footer.legalLinks.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="transition-colors hover:text-[#f3c93e]"
+                  className="inline-flex min-h-[44px] items-center transition-colors hover:text-[var(--kavis-footer-accent)]"
                 >
                   {item.label}
                 </Link>

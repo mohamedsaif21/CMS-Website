@@ -34,7 +34,7 @@ async function main() {
   assert.equal(calls.length, 1);
   assert.equal(
     calls[0].query,
-    "SELECT pg_advisory_xact_lock(hashtextextended('kavis:media-asset:' || ?::text, 0))",
+    "SELECT pg_advisory_xact_lock(hashtextextended('kavis:media-asset:' || ?::text, 0))::text AS lock",
   );
   assert.deepEqual(calls[0].values, [assetId]);
 

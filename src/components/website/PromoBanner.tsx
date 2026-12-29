@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FadeIn } from "./FadeIn";
@@ -125,7 +125,10 @@ export function PromoBanner({ banners }: PromoBannerProps) {
       const targetId = href.slice(2);
       const target = document.getElementById(targetId);
       if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
       }
     }
   };
@@ -135,9 +138,9 @@ export function PromoBanner({ banners }: PromoBannerProps) {
   return (
     <section
       aria-label="Promotional banners"
-      className="bg-[#fbfaf6] px-4 pb-10 sm:px-8 sm:pb-20 lg:px-10 lg:pb-24"
+      className="bg-[var(--kavis-bg)] pb-[var(--kavis-section-py)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="kavis-container">
         <FadeIn>
           <div
             className="relative"
@@ -164,40 +167,51 @@ export function PromoBanner({ banners }: PromoBannerProps) {
               {banners.map((banner) => (
                 <article
                   key={banner.id}
-                  className="relative w-full shrink-0 snap-center overflow-hidden rounded-[20px] bg-[#22201c] sm:rounded-[30px]"
+                  className="kavis-card-radius w-full shrink-0 snap-center overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-bg-muted)] p-5 sm:p-8 lg:p-10"
                 >
-                  <Image
-                    src={banner.image.src}
-                    alt={banner.image.alt}
-                    fill
-                    unoptimized
-                    sizes="(max-width: 1280px) 100vw, 1280px"
-                    className="pointer-events-none object-cover object-center"
-                    draggable={false}
-                  />
+                  <div className="kavis-grid-gap grid grid-cols-1 items-center lg:grid-cols-2">
+                    <div className="max-w-xl">
+                      <h2 className="kavis-h2-section text-[var(--kavis-ink)]">
+                        {banner.heading}
+                      </h2>
 
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141310]/85 via-[#141310]/60 to-[#141310]/25"
-                  />
+                      <p className="kavis-body mt-3 text-[var(--kavis-ink-secondary)] sm:mt-4">
+                        {banner.description}
+                      </p>
 
-                  <div className="relative z-10 flex min-h-[230px] flex-col items-start justify-center px-5 py-9 sm:min-h-[340px] sm:px-12 sm:py-14 lg:min-h-[380px] lg:px-16">
-                    <h2 className="kavis-font-serif max-w-xl text-[1.5rem] font-medium leading-[1.18] text-[#ffffff] sm:text-[clamp(1.875rem,3vw,2.6rem)]">
-                      {banner.heading}
-                    </h2>
+                      <div className="mt-[var(--kavis-heading-gap)]">
+                        <Link
+                          href={banner.ctaHref}
+                          onClick={(e) => handleCtaClick(e, banner.ctaHref)}
+                          className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full bg-[var(--kavis-navy)] px-7 py-3 text-[var(--kavis-surface)] transition-colors duration-200 hover:bg-[var(--kavis-navy-hover)]"
+                        >
+                          {banner.ctaLabel}
+                        </Link>
+                      </div>
+                    </div>
 
-                    <p className="mt-2.5 max-w-md text-[0.84rem] leading-[1.58] text-[#efeae1] sm:mt-3.5 sm:max-w-lg sm:text-[1rem] sm:leading-[1.68]">
-                      {banner.description}
-                    </p>
-
-                    <div className="mt-5 sm:mt-7">
-                      <Link
-                        href={banner.ctaHref}
-                        onClick={(e) => handleCtaClick(e, banner.ctaHref)}
-                        className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-[#ffffff] px-5 py-2 text-[0.84rem] font-medium text-[#1e1d1a] transition-colors duration-200 hover:bg-[#efeae1] sm:min-h-[46px] sm:px-7 sm:py-2.5 sm:text-[0.875rem]"
-                      >
-                        {banner.ctaLabel}
-                      </Link>
+                    <div className="kavis-card-radius relative aspect-[16/10] w-full overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-surface)]">
+                      <Image
+                        src={banner.image.src}
+                        alt={banner.image.alt}
+                        fill
+                        unoptimized
+                        loading="eager"
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="kavis-img-focal pointer-events-none object-cover"
+                        style={
+                          {
+                            objectFit: banner.image.objectFit ?? "cover",
+                            "--img-pos-desktop":
+                              banner.image.objectPosition ?? "50% 50%",
+                            "--img-pos-mobile":
+                              banner.image.mobileObjectPosition ??
+                              banner.image.objectPosition ??
+                              "50% 50%",
+                          } as CSSProperties
+                        }
+                        draggable={false}
+                      />
                     </div>
                   </div>
                 </article>
@@ -221,14 +235,14 @@ export function PromoBanner({ banners }: PromoBannerProps) {
                       aria-selected={isSelected}
                       aria-label={`Show banner ${idx + 1}: ${banner.heading}`}
                       onClick={() => scrollToSlide(idx, true)}
-                      className="flex h-6 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e1d1a]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf6] rounded-full"
+                      className="flex h-6 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kavis-navy)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kavis-bg)] rounded-full"
                     >
                       <span
                         aria-hidden="true"
                         className={`block h-2 rounded-full transition-all duration-300 ${
                           isSelected
-                            ? "w-7 bg-[#1e1d1a]"
-                            : "w-2 bg-[#c8bfb0] hover:bg-[#9c9385]"
+                            ? "w-7 bg-[var(--kavis-navy)]"
+                            : "w-2 bg-[var(--kavis-dot-inactive)] hover:bg-[var(--kavis-dot-inactive-hover)]"
                         }`}
                       />
                     </button>
