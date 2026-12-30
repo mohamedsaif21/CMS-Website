@@ -1,82 +1,238 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import type { HeroContent } from "./types/cms";
+import type { HeroContent, MediaAsset } from "./types/cms";
 
 interface HeroSectionProps {
   content: HeroContent;
 }
 
 /**
- * Architectural two-column hero:
- * Balanced 45:55 composition on desktop, single-column stack on mobile/tablet,
- * clear editorial typography hierarchy, navy primary and outlined secondary CTAs,
- * and clean framed photography using scoped design tokens.
+ * Replaceable hero gallery slots (exact count: 3).
+ * Replace `src`, `alt`, and focal-point values below when final hero
+ * panoramic photographs are ready. The center slot reads from the existing
+ * CMS contract (`content.backgroundImage`) so existing integrations stay intact.
+ */
+const HERO_SIDE_PLACEHOLDERS: Readonly<{
+  left: MediaAsset;
+  right: MediaAsset;
+}> = {
+  left: {
+    src: "/images/website/projects/project-01.webp",
+    alt: "Warm renovated living and dining interior with walnut floors and natural light",
+    objectFit: "cover",
+    objectPosition: "50% 55%",
+    mobileObjectPosition: "50% 55%",
+  },
+  right: {
+    src: "/images/website/projects/project-08.webp",
+    alt: "Contemporary renovated house exterior with stucco facade and teak soffits",
+    objectFit: "cover",
+    objectPosition: "50% 50%",
+    mobileObjectPosition: "50% 50%",
+  },
+};
+
+const CURVED_PANORAMA_PATH = "M 0,0 Q 0.5,0.16 1,0 L 1,1 Q 0.5,0.84 0,1 Z";
+
+/**
+ * Centered editorial hero above a full-width curved panoramic 3-panel gallery.
+ * - Top & bottom concave curves applied to the outer viewport via SVG clipPath
+ *   so the curved boundaries stay stationary while images glide smoothly inside.
+ * - Scroll-driven horizontal motion moves right-to-left proportionally as the
+ *   user scrolls downward and reverses naturally when scrolling upward.
+ * - No autoplay, no infinite loop, no card borders/shadows/rounded panel corners.
+ * - Honors `prefers-reduced-motion` by displaying a static centered 3-panel view.
  */
 export function HeroSection({ content }: HeroSectionProps) {
+  const rawId = useId();
+  const clipPathId = `kavis-hero-curve-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  const panels: ReadonlyArray<MediaAsset> = [
+    HERO_SIDE_PLACEHOLDERS.left,
+    content.backgroundImage,
+    HERO_SIDE_PLACEHOLDERS.right,
+  ];
+
+  // Track prefers-reduced-motion preference dynamically.
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setReducedMotion(mediaQuery.matches);
+
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+    return () => mediaQuery.removeEventListener("change", updatePreference);
+  }, []);
+
+  // Scroll-driven horizontal translation (proportional, GPU-composited).
+  useEffect(() => {
+    const track = trackRef.current;
+    const viewport = viewportRef.current;
+    const section = sectionRef.current;
+
+    if (!track || !viewport || !section) {
+      return;
+    }
+
+    if (reducedMotion) {
+      track.style.transform = "translate3d(0px, 0px, 0px)";
+      return;
+    }
+
+    let rafId: number | null = null;
+
+    const applyPosition = () => {
+      rafId = null;
+
+      const maxShift = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      if (maxShift === 0) {
+        track.style.transform = "translate3d(0px, 0px, 0px)";
+        return;
+      }
+
+      const rect = section.getBoundingClientRect();
+      const scrollY = window.scrollY;
+      const sectionTopDoc = rect.top + scrollY;
+      const sectionHeight = Math.max(1, rect.height);
+
+      // Start gliding gently as soon as the user scrolls downward past the
+      // top of the hero, completing full travel as the hero exits the viewport.
+      const startY = Math.max(0, sectionTopDoc - 80);
+      const travelDistance = Math.max(1, sectionHeight * 0.95);
+      const rawProgress = (scrollY - startY) / travelDistance;
+      const progress = Math.min(1, Math.max(0, rawProgress));
+
+      const translateX = -progress * maxShift;
+      track.style.transform = `translate3d(${translateX.toFixed(2)}px, 0px, 0px)`;
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(applyPosition);
+      }
+    };
+
+    applyPosition();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, [reducedMotion]);
+
   return (
     <section
+      ref={sectionRef}
       id="home"
       aria-labelledby="hero-heading"
-      className="kavis-section bg-[var(--kavis-bg-muted)]"
+      className="relative overflow-x-clip bg-[var(--kavis-bg-muted)] pt-12 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20"
     >
+      {/* Centered Editorial Copy & CTAs */}
       <div className="kavis-container">
-        <div className="kavis-grid-gap grid grid-cols-1 items-center lg:grid-cols-[45fr_55fr]">
-          {/* Left Column (45% desktop): Editorial Copy & CTAs */}
-          <div className="max-w-xl">
-            <p className="kavis-eyebrow">{content.categoryLabel}</p>
+        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <p className="kavis-eyebrow">{content.categoryLabel}</p>
 
-            <h1
-              id="hero-heading"
-              className="kavis-h1-hero mt-3 text-[var(--kavis-ink)]"
+          <h1
+            id="hero-heading"
+            className="kavis-h1-hero mt-3 text-balance text-[var(--kavis-ink)]"
+          >
+            {content.headline}
+          </h1>
+
+          <p className="kavis-body mt-4 max-w-2xl text-[var(--kavis-ink-secondary)] sm:mt-5">
+            {content.subheadline}
+          </p>
+
+          <div className="mt-[var(--kavis-heading-gap)] flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <Link
+              href={content.primaryCta.href}
+              className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full bg-[var(--kavis-navy)] px-7 py-3 text-[var(--kavis-surface)] transition-colors duration-200 hover:bg-[var(--kavis-navy-hover)]"
             >
-              {content.headline}
-            </h1>
+              {content.primaryCta.label}
+            </Link>
 
-            <p className="kavis-body mt-4 text-[var(--kavis-ink-secondary)] sm:mt-5">
-              {content.subheadline}
-            </p>
+            <Link
+              href="/booking"
+              className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full border border-[var(--kavis-navy)] bg-transparent px-7 py-3 text-[var(--kavis-navy)] transition-colors duration-200 hover:bg-[var(--kavis-navy)] hover:text-[var(--kavis-surface)]"
+            >
+              Book Consultation
+            </Link>
+          </div>
+        </div>
+      </div>
 
-            <div className="mt-[var(--kavis-heading-gap)] flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <Link
-                href={content.primaryCta.href}
-                className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full bg-[var(--kavis-navy)] px-7 py-3 text-[var(--kavis-surface)] transition-colors duration-200 hover:bg-[var(--kavis-navy-hover)]"
-              >
-                {content.primaryCta.label}
-              </Link>
+      {/* Inline SVG clipPath definition — concave top & bottom curves */}
+      <svg
+        width="0"
+        height="0"
+        aria-hidden="true"
+        focusable="false"
+        className="pointer-events-none absolute h-0 w-0 overflow-hidden"
+      >
+        <defs>
+          <clipPath id={clipPathId} clipPathUnits="objectBoundingBox">
+            <path d={CURVED_PANORAMA_PATH} />
+          </clipPath>
+        </defs>
+      </svg>
 
-              <Link
-                href="/booking"
-                className="kavis-btn kavis-btn-text inline-flex items-center justify-center rounded-full border border-[var(--kavis-navy)] bg-transparent px-7 py-3 text-[var(--kavis-navy)] transition-colors duration-200 hover:bg-[var(--kavis-navy)] hover:text-[var(--kavis-surface)]"
-              >
-                Book Consultation
-              </Link>
+      {/* Full-Width Curved Panoramic 3-Panel Image Gallery */}
+      <div
+        ref={viewportRef}
+        className="relative mt-10 w-full overflow-hidden bg-[var(--kavis-surface)] sm:mt-12 lg:mt-14"
+        style={{ clipPath: `url(#${clipPathId})` }}
+      >
+        <div
+          ref={trackRef}
+          className={`grid h-[240px] grid-cols-[1fr_1.12fr_1fr] gap-2 bg-[var(--kavis-surface)] will-change-transform sm:h-[320px] sm:gap-2.5 md:h-[380px] lg:h-[450px] lg:gap-3 xl:h-[500px] ${
+            reducedMotion
+              ? "w-full"
+              : "w-[132%] sm:w-[126%] lg:w-[122%]"
+          }`}
+        >
+          {panels.map((image, index) => (
+            <div
+              key={`hero-panel-${index}`}
+              className="relative h-full w-full overflow-hidden bg-[var(--kavis-bg-muted)]"
+            >
+              <Image
+                src={image.src}
+                alt={image.alt}
+                fill
+                unoptimized
+                priority={index === 1}
+                loading={index === 1 ? undefined : "eager"}
+                sizes={
+                  index === 1
+                    ? "(max-width: 640px) 48vw, (max-width: 1024px) 44vw, 42vw"
+                    : "(max-width: 640px) 44vw, (max-width: 1024px) 40vw, 38vw"
+                }
+                className="kavis-img-focal object-cover"
+                style={
+                  {
+                    objectFit: "cover",
+                    "--img-pos-desktop": image.objectPosition ?? "50% 50%",
+                    "--img-pos-mobile":
+                      image.mobileObjectPosition ??
+                      image.objectPosition ??
+                      "50% 50%",
+                  } as CSSProperties
+                }
+              />
             </div>
-          </div>
-
-          {/* Right Column (55% desktop): Clean Framed Architectural Imagery */}
-          <div className="kavis-card-radius relative aspect-[16/10] w-full overflow-hidden border border-[var(--kavis-border)] bg-[var(--kavis-surface)]">
-            <Image
-              src={content.backgroundImage.src}
-              alt={content.backgroundImage.alt}
-              fill
-              unoptimized
-              priority
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              className="kavis-img-focal object-cover"
-              style={
-                {
-                  objectFit: content.backgroundImage.objectFit ?? "cover",
-                  "--img-pos-desktop":
-                    content.backgroundImage.objectPosition ?? "50% 50%",
-                  "--img-pos-mobile":
-                    content.backgroundImage.mobileObjectPosition ??
-                    content.backgroundImage.objectPosition ??
-                    "50% 50%",
-                } as CSSProperties
-              }
-            />
-          </div>
+          ))}
         </div>
       </div>
     </section>

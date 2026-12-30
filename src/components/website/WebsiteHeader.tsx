@@ -211,25 +211,23 @@ export function WebsiteHeader({ site, navigation }: WebsiteHeaderProps) {
         ref={topBarRef}
         className="kavis-container grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:h-[72px] sm:gap-4 lg:h-20 lg:grid-cols-[auto_1fr_auto]"
       >
-        {/* Left: Logo + KAVI'S Construction and Renovation */}
+        {/* Left: Transparent Logo Mark + KAVI'S Construction and Renovation */}
         <Link
           href="/#home"
           onClick={(e) =>
             handleNavClick(e, { id: "home", label: "Home", href: "/#home" })
           }
-          className="inline-flex min-w-0 items-center gap-2 text-[var(--kavis-ink)] sm:gap-2.5 lg:shrink-0"
+          className="inline-flex min-w-0 items-center gap-2 text-[var(--kavis-ink)] transition-opacity duration-150 hover:opacity-85 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--kavis-gold)] sm:gap-2.5 lg:shrink-0"
         >
-          <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--kavis-navy)] shadow-sm sm:h-9 sm:w-9 lg:h-10 lg:w-10">
-            <Image
-              src={websiteImages.logo.mark.src}
-              alt={websiteImages.logo.mark.alt}
-              width={40}
-              height={40}
-              unoptimized
-              priority
-              className="h-full w-full object-contain"
-            />
-          </span>
+          <Image
+            src={websiteImages.logo.header.src}
+            alt={websiteImages.logo.header.alt}
+            width={websiteImages.logo.header.width}
+            height={websiteImages.logo.header.height}
+            unoptimized
+            priority
+            className="h-8 w-auto shrink-0 object-contain sm:h-9 lg:h-10"
+          />
           <span className="kavis-font-serif whitespace-nowrap text-[clamp(0.6875rem,3.1vw,1.125rem)] font-semibold leading-none tracking-[-0.015em] text-[var(--kavis-ink)] lg:text-[1.15rem] xl:text-[1.25rem]">
             {site.brandName}
           </span>

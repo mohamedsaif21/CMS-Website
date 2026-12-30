@@ -140,25 +140,42 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
       <div className="kavis-container relative py-6 sm:py-11 lg:py-12">
         <div className="grid grid-cols-1 gap-5 min-[360px]:grid-cols-2 min-[360px]:gap-x-4 min-[360px]:gap-y-5 sm:gap-x-8 sm:gap-y-9 md:grid-cols-3 lg:grid-cols-[1.3fr_0.75fr_0.95fr_1.35fr] lg:gap-8 xl:gap-10">
           {/* Column 1 – Company */}
-          <div className="flex items-start gap-3.5 min-[360px]:col-span-2 sm:col-span-2 sm:gap-6 md:col-span-3 lg:col-span-1 lg:block">
+          <div className="flex items-start gap-4 min-[360px]:col-span-2 sm:col-span-2 sm:gap-6 md:col-span-3 lg:col-span-1 lg:block">
             <Link
               href="/#home"
               onClick={(e) => handleNavClick(e, "/#home")}
-              className="inline-block shrink-0 rounded-xl"
+              aria-label={`${site.brandName} – Back to home`}
+              className="group relative inline-flex shrink-0 items-center justify-center rounded-lg px-2.5 py-2 transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--kavis-footer-accent)] sm:px-3.5 sm:py-3"
             >
-              <div className="inline-flex overflow-hidden rounded-xl border border-[var(--kavis-footer-border)] bg-[var(--kavis-footer-copyright-bg)] p-1.5 shadow-sm sm:p-2">
-                <Image
-                  src={websiteImages.logo.full.src}
-                  alt={websiteImages.logo.full.alt}
-                  width={220}
-                  height={155}
-                  unoptimized
-                  className="h-auto w-[84px] object-contain min-[360px]:w-[96px] sm:w-[148px]"
-                />
-              </div>
+              {/* Subtle warm gold ambient glow behind transparent mark */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(ellipse_at_center,var(--kavis-footer-accent-tint),transparent_70%)] opacity-80 transition-opacity duration-300 group-hover:opacity-100"
+              />
+              {/* Architectural corner-bracket blueprint frame */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t border-l border-[var(--kavis-footer-accent-border)] transition-all duration-300 group-hover:h-4 group-hover:w-4 group-hover:border-[var(--kavis-footer-accent)]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r border-b border-[var(--kavis-footer-accent-border)] transition-all duration-300 group-hover:h-4 group-hover:w-4 group-hover:border-[var(--kavis-footer-accent)]"
+              />
+              <Image
+                src={websiteImages.logo.footer.src}
+                alt={websiteImages.logo.footer.alt}
+                width={websiteImages.logo.footer.width}
+                height={websiteImages.logo.footer.height}
+                unoptimized
+                className="relative h-auto w-[88px] object-contain transition-transform duration-300 group-hover:scale-[1.03] min-[360px]:w-[100px] sm:w-[152px]"
+              />
             </Link>
 
-            <div className="min-w-0 lg:mt-4">
+            <div className="min-w-0 lg:mt-5">
+              <div
+                className="mb-2.5 hidden h-[2px] w-7 bg-[var(--kavis-footer-accent)] lg:block"
+                aria-hidden="true"
+              />
               <h3 className="font-serif text-[1.0625rem] font-medium leading-[1.28] tracking-[-0.01em] text-[var(--kavis-footer-ink)] sm:text-[1.25rem] sm:leading-[1.3]">
                 {site.brandName}
               </h3>
