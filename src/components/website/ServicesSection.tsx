@@ -20,7 +20,10 @@ interface ServicesSectionProps {
  * Renovation image, Service title, one short description, and View Service button.
  * Zero category badges and zero extra feature labels.
  */
-export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionProps) {
+export function ServicesSection({
+  services,
+  headingAs = "h2",
+}: ServicesSectionProps) {
   const HeadingTag = headingAs;
   const [activeService, setActiveService] = useState<ServiceItem | null>(null);
   const dialogTitleId = useId();
@@ -42,7 +45,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
     dialogRef,
     closeButtonRef,
     lastTriggerRef,
-    closeService,
+    closeService
   );
 
   return (
@@ -158,9 +161,7 @@ export function ServicesSection({ services, headingAs = "h2" }: ServicesSectionP
               </p>
 
               <div className="kavis-card-radius mt-6 bg-[var(--kavis-bg-muted)] p-4 sm:p-5">
-                <h4 className="kavis-eyebrow">
-                  What Is Included
-                </h4>
+                <h4 className="kavis-eyebrow">What Is Included</h4>
                 <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {activeService.deliverables.map((item) => (
                     <li

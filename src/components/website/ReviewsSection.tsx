@@ -60,10 +60,12 @@ function GreenRatingStars({ rating }: { rating: number }) {
  */
 export function ReviewsSection({
   heading,
-  note,
   testimonials,
 }: ReviewsSectionProps) {
-  const hasReviews = testimonials.length > 0;
+  // Hide empty testimonials section completely until verified reviews exist.
+  if (testimonials.length === 0) {
+    return null;
+  }
 
   return (
     <section
@@ -89,16 +91,7 @@ export function ReviewsSection({
           </div>
         </FadeIn>
 
-        {!hasReviews ? (
-          <FadeIn className="kavis-heading-gap">
-            <div className="kavis-card-radius border border-[var(--kavis-border)] bg-[var(--kavis-surface)] px-5 py-6 text-center sm:px-8 sm:py-8">
-              <p className="kavis-body text-[var(--kavis-ink-secondary)]">
-                {note}
-              </p>
-            </div>
-          </FadeIn>
-        ) : (
-          <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="kavis-heading-gap kavis-grid-gap grid grid-cols-1 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {testimonials.map((item, index) => (
               <FadeIn
                 key={item.id}
@@ -160,7 +153,6 @@ export function ReviewsSection({
               </FadeIn>
             ))}
           </div>
-        )}
       </div>
     </section>
   );
