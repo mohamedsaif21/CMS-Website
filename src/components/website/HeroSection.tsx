@@ -3,37 +3,12 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { websiteImages } from "./data/websiteImages";
 import type { HeroContent, MediaAsset } from "./types/cms";
 
 interface HeroSectionProps {
   content: HeroContent;
 }
-
-/**
- * Replaceable hero gallery slots (exact count: 3).
- * Replace `src`, `alt`, and focal-point values below when final hero
- * panoramic photographs are ready. The center slot reads from the existing
- * CMS contract (`content.backgroundImage`) so existing integrations stay intact.
- */
-const HERO_SIDE_PLACEHOLDERS: Readonly<{
-  left: MediaAsset;
-  right: MediaAsset;
-}> = {
-  left: {
-    src: "/images/website/projects/project-01.webp",
-    alt: "Warm renovated living and dining interior with walnut floors and natural light",
-    objectFit: "cover",
-    objectPosition: "50% 55%",
-    mobileObjectPosition: "50% 55%",
-  },
-  right: {
-    src: "/images/website/projects/project-08.webp",
-    alt: "Contemporary renovated house exterior with stucco facade and teak soffits",
-    objectFit: "cover",
-    objectPosition: "50% 50%",
-    mobileObjectPosition: "50% 50%",
-  },
-};
 
 const CURVED_PANORAMA_PATH = "M 0,0 Q 0.5,0.16 1,0 L 1,1 Q 0.5,0.84 0,1 Z";
 
@@ -54,12 +29,34 @@ export function HeroSection({ content }: HeroSectionProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [failedPanels, setFailedPanels] = useState<ReadonlySet<number>>(
+    () => new Set()
+  );
+
+  // Use dedicated centralized heroGallery slots from websiteImages.ts while
+  // honoring any future CMS override passed via `content.backgroundImage`.
+  const hasCustomCmsHero =
+    content.backgroundImage.src !== websiteImages.home.hero.src;
+  const centerPanel: MediaAsset = hasCustomCmsHero
+    ? content.backgroundImage
+    : websiteImages.home.heroGallery.center;
 
   const panels: ReadonlyArray<MediaAsset> = [
-    HERO_SIDE_PLACEHOLDERS.left,
-    content.backgroundImage,
-    HERO_SIDE_PLACEHOLDERS.right,
+    websiteImages.home.heroGallery.left,
+    centerPanel,
+    websiteImages.home.heroGallery.right,
   ];
+
+  const handlePanelError = (index: number) => {
+    setFailedPanels((prev) => {
+      if (prev.has(index)) {
+        return prev;
+      }
+      const next = new Set(prev);
+      next.add(index);
+      return next;
+    });
+  };
 
   // Track prefers-reduced-motion preference dynamically.
   useEffect(() => {
@@ -202,37 +199,44 @@ export function HeroSection({ content }: HeroSectionProps) {
               : "w-[132%] sm:w-[126%] lg:w-[122%]"
           }`}
         >
-          {panels.map((image, index) => (
-            <div
-              key={`hero-panel-${index}`}
-              className="relative h-full w-full overflow-hidden bg-[var(--kavis-bg-muted)]"
-            >
-              <Image
-                src={image.src}
-                alt={image.alt}
-                fill
-                unoptimized
-                priority={index === 1}
-                loading={index === 1 ? undefined : "eager"}
-                sizes={
-                  index === 1
-                    ? "(max-width: 640px) 48vw, (max-width: 1024px) 44vw, 42vw"
-                    : "(max-width: 640px) 44vw, (max-width: 1024px) 40vw, 38vw"
-                }
-                className="kavis-img-focal object-cover"
-                style={
-                  {
-                    objectFit: "cover",
-                    "--img-pos-desktop": image.objectPosition ?? "50% 50%",
-                    "--img-pos-mobile":
-                      image.mobileObjectPosition ??
-                      image.objectPosition ??
-                      "50% 50%",
-                  } as CSSProperties
-                }
-              />
-            </div>
-          ))}
+          {panels.map((image, index) => {
+            const resolvedSrc = failedPanels.has(index)
+              ? websiteImages.home.hero.src
+              : image.src;
+
+            return (
+              <div
+                key={`hero-panel-${index}`}
+                className="relative h-full w-full overflow-hidden bg-[var(--kavis-bg-muted)]"
+              >
+                <Image
+                  src={resolvedSrc}
+                  alt={image.alt}
+                  fill
+                  unoptimized
+                  priority={index === 1}
+                  loading={index === 1 ? undefined : "eager"}
+                  onError={() => handlePanelError(index)}
+                  sizes={
+                    index === 1
+                      ? "(max-width: 640px) 50vw, (max-width: 1024px) 46vw, 44vw"
+                      : "(max-width: 640px) 46vw, (max-width: 1024px) 42vw, 40vw"
+                  }
+                  className="kavis-img-focal object-cover"
+                  style={
+                    {
+                      objectFit: image.objectFit ?? "cover",
+                      "--img-pos-desktop": image.objectPosition ?? "50% 50%",
+                      "--img-pos-mobile":
+                        image.mobileObjectPosition ??
+                        image.objectPosition ??
+                        "50% 50%",
+                    } as CSSProperties
+                  }
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
