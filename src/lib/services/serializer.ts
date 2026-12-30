@@ -14,7 +14,7 @@ import type {
 import {
   deliverablesSchema,
   serviceCategorySchema,
-  serviceImageUrlSchema,
+  storedServiceImageUrlSchema,
   serviceInfoSchema,
 } from "../../validations/service";
 
@@ -94,7 +94,7 @@ function resolveImage(record: ServiceRecord): ServiceImage {
   const candidate = record.imageUrl?.trim();
   const verified =
     candidate !== undefined && candidate !== null
-      ? serviceImageUrlSchema.safeParse(candidate)
+      ? storedServiceImageUrlSchema.safeParse(candidate)
       : null;
 
   return {

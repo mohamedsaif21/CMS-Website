@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 import { assertLocalTestDatabase, assertTestBaseUrlNotProduction } from "@/lib/db-guard";
+import { Prisma } from "../src/generated/prisma/client";
 import { prisma } from "../src/lib/db";
+import {
+  captureTableFingerprints,
+  type Fingerprint,
+} from "./db-test-harness";
 import { SERVICE_CTA_LABEL } from "../src/lib/services/constants";
 import { createAdminService } from "../src/lib/services/repository";
 import { SERVICE_FALLBACK_IMAGE } from "../src/lib/services/serializer";
@@ -39,9 +44,16 @@ const FORBIDDEN_KEYS = [
   "meta",
 ];
 
+let passedChecks = 0;
+
+function pass(message: string): void {
+  passedChecks += 1;
+  console.log(`PASS: ${message}`);
+}
+
 function check(message: string, condition: boolean): void {
   assert.ok(condition, message);
-  console.log(`PASS: ${message}`);
+  pass(message);
 }
 
 function assertPublicShape(item: Record<string, unknown>): void {
@@ -62,7 +74,11 @@ async function request(path: string): Promise<{
   body: Record<string, unknown>;
   headers: Headers;
 }> {
-  const response = await fetch(`${BASE}${path}`);
+  const response = await fetch(`${BASE}${path}`, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
+  });
+  assertNoRedirect(response, path);
   const text = await response.text();
   let body: Record<string, unknown>;
 
@@ -75,6 +91,60 @@ async function request(path: string): Promise<{
   return { status: response.status, body, headers: response.headers };
 }
 
+function assertNoRedirect(response: Response, label: string): void {
+  assert.ok(
+    response.status < 300 || response.status >= 400,
+    `Unexpected redirect (${response.status}) for ${label}`,
+  );
+  assert.equal(response.headers.get("location"), null, `Unexpected Location header for ${label}`);
+}
+
+async function verifyTestEnvironment(): Promise<void> {
+  assert.equal(process.env.NODE_ENV, "test");
+  const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
+  assert.ok(["postgres:", "postgresql:"].includes(databaseUrl.protocol));
+  assert.ok(["localhost", "127.0.0.1", "::1"].includes(databaseUrl.hostname.toLowerCase()));
+  assert.equal(databaseUrl.pathname, "/kavis_media_test");
+  assert.ok(databaseUrl.username.length > 0 && databaseUrl.password.length > 0);
+
+  await assertLocalTestDatabase();
+  await assertTestBaseUrlNotProduction();
+
+  const baseUrl = new URL(BASE);
+  assert.equal(baseUrl.protocol, "http:");
+  assert.ok(["localhost", "127.0.0.1", "::1"].includes(baseUrl.hostname.toLowerCase()));
+  assert.equal(baseUrl.username, "");
+  assert.equal(baseUrl.password, "");
+  assert.equal(baseUrl.pathname, "/");
+  assert.equal(baseUrl.search, "");
+  assert.equal(baseUrl.hash, "");
+
+  const [identity] = await prisma.$queryRaw<
+    Array<{
+      database: string;
+      currentUser: string;
+      sessionUser: string;
+      inRecovery: boolean;
+    }>
+  >`SELECT current_database() AS database, current_user AS "currentUser", session_user AS "sessionUser", pg_is_in_recovery() AS "inRecovery"`;
+
+  assert.equal(identity?.database, "kavis_media_test");
+  assert.equal(identity.currentUser, decodeURIComponent(databaseUrl.username));
+  assert.equal(identity.sessionUser, decodeURIComponent(databaseUrl.username));
+  assert.equal(identity.inRecovery, false);
+  console.log(
+    `VERIFIED DB: database=${identity.database}, user=${identity.currentUser}, host=${databaseUrl.hostname}, recovery=${identity.inRecovery}`,
+  );
+  console.log(`VERIFIED BASE: ${baseUrl.origin} (redirects disabled and rejected)`);
+}
+
+async function captureFingerprints(): Promise<Fingerprint> {
+  return prisma.$transaction(
+    async (tx) => captureTableFingerprints(tx),
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+}
+
 function payload(overrides: Partial<CreateServiceInput> = {}): CreateServiceInput {
   return {
     title: `${prefix} Test Service`,
@@ -84,29 +154,39 @@ function payload(overrides: Partial<CreateServiceInput> = {}): CreateServiceInpu
     badgeLabel: "Test Badge",
     serviceInfo: [{ iconKey: "home", label: "Planning" }],
     deliverables: ["Site check", "Handover"],
-    imageUrl: null,
     altText: null,
-    imagePublicId: "services/test-public-id",
+    imagePublicId: null,
     sortOrder: 20,
     isActive: true,
     ...overrides,
   };
 }
 
-async function cleanup(): Promise<void> {
-  if (createdServiceIds.length > 0) {
-    await prisma.service.deleteMany({
-      where: {
-        id: { in: createdServiceIds },
-        slug: { startsWith: prefix },
-      },
-    });
-  }
+async function cleanup(): Promise<number> {
+  const deleted = await prisma.service.deleteMany({
+    where: {
+      OR: [
+        { id: { in: createdServiceIds } },
+        { slug: { startsWith: prefix } },
+      ],
+    },
+  });
+  return deleted.count;
 }
 
 async function main(): Promise<void> {
-  assertLocalTestDatabase();
-  assertTestBaseUrlNotProduction();
+  await verifyTestEnvironment();
+  const beforeFingerprints = await captureFingerprints();
+  assert.equal(
+    await prisma.service.count({ where: { slug: { startsWith: prefix } } }),
+    0,
+  );
+
+  let testFailed = false;
+  let testError: unknown;
+  let cleanupError: unknown;
+  let fingerprintError: unknown;
+  let cleanupCount = 0;
 
   try {
   const canonicalBefore = (
@@ -127,7 +207,11 @@ async function main(): Promise<void> {
   ).map((row) => `${row.id}:${row.slug}`);
   check("five canonical seeded services exist before public tests", canonicalBefore.length === 5);
 
-  const fallbackImageResponse = await fetch(`${BASE}${SERVICE_FALLBACK_IMAGE}`);
+  const fallbackImageResponse = await fetch(`${BASE}${SERVICE_FALLBACK_IMAGE}`, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
+  });
+  assertNoRedirect(fallbackImageResponse, SERVICE_FALLBACK_IMAGE);
   const fallbackImageBytes = await fallbackImageResponse.arrayBuffer();
   check(
     "fallback image URL is browser-accessible",
@@ -151,7 +235,7 @@ async function main(): Promise<void> {
       initialItems.every((item) => item.image && (item.image as { src: string }).src === SERVICE_FALLBACK_IMAGE)
   );
   assertPublicShape(initialItems[0]);
-  console.log("PASS: public response contains only approved fields");
+  pass("public response contains only approved fields");
 
   const invalidQueries = [
     "page=0",
@@ -197,12 +281,14 @@ async function main(): Promise<void> {
       categoryItems[0].category === "Waterproofing"
   );
 
+  const actorId = randomUUID();
   const active = await createAdminService(
     payload({
       title: `${prefix} Active Kitchen`,
       slug: `${prefix}-active`,
       sortOrder: 10,
-    })
+    }),
+    actorId,
   );
   createdServiceIds.push(active.id);
 
@@ -213,7 +299,8 @@ async function main(): Promise<void> {
       category: "Home Renovation",
       sortOrder: 11,
       isActive: false,
-    })
+    }),
+    actorId,
   );
   createdServiceIds.push(inactive.id);
 
@@ -353,13 +440,38 @@ async function main(): Promise<void> {
       canonicalAfter.sort().join(",") === canonicalBefore.sort().join(",")
   );
 
-  console.log(`\nPASS: All public services API tests completed (${prefix}).`);
   } catch (error) {
-  console.error(error);
-  throw error;
-} finally {
-  await cleanup();
-}
+    testFailed = true;
+    testError = error;
+  }
+
+  try {
+    cleanupCount = await cleanup();
+  } catch (error) {
+    cleanupError = error;
+  }
+
+  try {
+    const afterFingerprints = await captureFingerprints();
+    assert.deepEqual(afterFingerprints, beforeFingerprints);
+  } catch (error) {
+    fingerprintError = error;
+  }
+
+  console.log(`CLEANUP: deleted services=${cleanupCount}`);
+  console.log(
+    fingerprintError
+      ? "FINGERPRINTS: MISMATCH"
+      : "FINGERPRINTS: exact match across all 12 tracked tables",
+  );
+
+  if (testFailed) throw testError;
+  if (cleanupError !== undefined) throw cleanupError;
+  if (fingerprintError !== undefined) throw fingerprintError;
+
+  console.log(
+    `SUMMARY: ${passedChecks} checks passed for public services API (${prefix}).`,
+  );
 }
 
 main()
