@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { Prisma } from "../../generated/prisma/client";
+import { Prisma, type MediaAsset } from "../../generated/prisma/client";
 import { prisma } from "../db";
 import { getImageKitMediaConfig } from "../media/config";
 import {
   MediaAttachmentError,
   attachRegisteredMedia,
 } from "../media/media-attachment-guard";
+import { acquireMediaAssetAdvisoryLock } from "../media/media-asset-lock";
+import { verifyMediaReferences } from "../media/media-reference-verification";
 import {
   PUBLIC_SERVICE_SORT_FIELDS,
   SERVICE_LIMITS,
@@ -14,6 +16,7 @@ import {
   isEnquiryForeignKeyViolation,
   isSlugUniqueViolation,
   mapServiceDatabaseError,
+  ServiceError,
   ServiceHasEnquiriesError,
   ServiceMediaConflictError,
   ServiceNotFoundError,
@@ -168,7 +171,7 @@ function toCreateData(
 
 function toUpdateData(
   input: UpdateServiceInput,
-  image?: { imageUrl: string; imagePublicId: string } | null,
+  image?: { imageUrl: string | null; imagePublicId: string | null },
 ): Prisma.ServiceUpdateInput {
   const data: Prisma.ServiceUpdateInput = {};
 
@@ -182,7 +185,7 @@ function toUpdateData(
     data.serviceInfo = toJsonInput(input.serviceInfo);
   if ("deliverables" in input) data.deliverables = input.deliverables ?? [];
   if ("altText" in input) data.altText = input.altText ?? null;
-  if (image) {
+  if (image !== undefined) {
     data.imageUrl = image.imageUrl;
     data.imagePublicId = image.imagePublicId;
   }
@@ -229,36 +232,92 @@ export async function getAdminServiceById(id: string): Promise<AdminService> {
   return toAdminService(record);
 }
 
-function hasSerializableConflictCode(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
+const SERVICE_WRITE_ISOLATION =
+  Prisma.TransactionIsolationLevel.ReadCommitted;
+
+class MediaLockSetChangedError extends Error {}
+
+type LockedServiceRow = {
+  id: string;
+  imagePublicId: string | null;
+  imageUrl: string | null;
+};
+
+function isConflictCode(code: unknown): boolean {
+  return code === "P2034" || code === "40001" || code === "40P01";
+}
+
+function hasSerializableConflictCode(
+  error: unknown,
+  seen = new Set<object>(),
+): boolean {
+  if (typeof error !== "object" || error === null || seen.has(error)) {
     return false;
   }
+  seen.add(error);
 
   const record = error as {
     code?: unknown;
+    originalCode?: unknown;
+    cause?: unknown;
     meta?: {
       code?: unknown;
       driverAdapterError?: {
-        cause?: { originalCode?: unknown; code?: unknown };
+        code?: unknown;
+        originalCode?: unknown;
+        cause?: unknown;
       };
     };
   };
-  const cause = record.meta?.driverAdapterError?.cause;
-  return [record.code, record.meta?.code, cause?.originalCode, cause?.code].some(
-    (code) => code === "P2034" || code === "40001" || code === "40P01",
+  const adapter = record.meta?.driverAdapterError;
+  return (
+    [
+      record.code,
+      record.originalCode,
+      record.meta?.code,
+      adapter?.originalCode,
+      adapter?.code,
+    ].some(isConflictCode) ||
+    hasSerializableConflictCode(record.cause, seen) ||
+    hasSerializableConflictCode(adapter?.cause, seen)
   );
+}
+
+async function runServiceWriteTransaction<T>(
+  run: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 1; attempt <= MAX_SERIALIZABLE_ATTEMPTS; attempt += 1) {
+    try {
+      return await prisma.$transaction(run, {
+        isolationLevel: SERVICE_WRITE_ISOLATION,
+      });
+    } catch (error) {
+      const retryable =
+        error instanceof MediaLockSetChangedError ||
+        hasSerializableConflictCode(error);
+      if (retryable && attempt < MAX_SERIALIZABLE_ATTEMPTS) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw new ServiceMediaConflictError();
 }
 
 function mapServiceWriteError(error: unknown, slug?: string): never {
   if (isSlugUniqueViolation(error)) {
     throw new ServiceSlugConflictError(slug);
   }
-  if (error instanceof MediaAttachmentError) {
+  if (error instanceof ServiceError || error instanceof MediaAttachmentError) {
     throw error;
   }
-  if (hasSerializableConflictCode(error)) {
+  if (
+    error instanceof MediaLockSetChangedError ||
+    hasSerializableConflictCode(error)
+  ) {
     throw new ServiceMediaConflictError(
-      "Concurrent conflict while attaching service image; retry in a fresh request",
+      "Concurrent conflict while updating service media; retry in a fresh request",
     );
   }
   throw error;
@@ -267,14 +326,135 @@ function mapServiceWriteError(error: unknown, slug?: string): never {
 async function resolveAttachedImage(
   tx: Prisma.TransactionClient,
   input: { imagePublicId: string; actorUserId: string },
-): Promise<{ imageUrl: string; imagePublicId: string }> {
+): Promise<{ imageUrl: string; imagePublicId: string; id: string }> {
   const attached = await attachRegisteredMedia(tx, {
     fileId: input.imagePublicId,
     actorUserId: input.actorUserId,
     destination: "services",
     config: getImageKitMediaConfig(),
   });
-  return { imageUrl: attached.url, imagePublicId: attached.fileId };
+  return {
+    id: attached.id,
+    imageUrl: attached.url,
+    imagePublicId: attached.fileId,
+  };
+}
+
+function compareAssetIds(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function buildCurrentImageClauses(
+  existing: LockedServiceRow,
+): Prisma.MediaAssetWhereInput[] {
+  const clauses: Prisma.MediaAssetWhereInput[] = [];
+  if (existing.imagePublicId !== null) {
+    clauses.push({ fileId: existing.imagePublicId });
+  }
+  if (existing.imageUrl !== null) {
+    clauses.push({ url: existing.imageUrl });
+  }
+  return clauses;
+}
+
+async function lockMediaCandidates(
+  tx: Prisma.TransactionClient,
+  existing: LockedServiceRow,
+  requestedImageId: string | null,
+): Promise<MediaAsset[]> {
+  const currentClauses = buildCurrentImageClauses(existing);
+  const lookupClauses: Prisma.MediaAssetWhereInput[] = [...currentClauses];
+  if (requestedImageId !== null) {
+    lookupClauses.push({ fileId: requestedImageId });
+  }
+
+  const initialCandidates = lookupClauses.length
+    ? await tx.mediaAsset.findMany({
+        where: { OR: lookupClauses },
+        select: { id: true },
+      })
+    : [];
+  const lockedIds = [
+    ...new Set(initialCandidates.map((asset) => asset.id)),
+  ].sort(compareAssetIds);
+
+  for (const assetId of lockedIds) {
+    await acquireMediaAssetAdvisoryLock(tx, assetId);
+  }
+
+  const oldAssets = currentClauses.length
+    ? await tx.mediaAsset.findMany({
+        where: { OR: currentClauses },
+        orderBy: { id: "asc" },
+      })
+    : [];
+  const requestedAsset =
+    requestedImageId !== null
+      ? await tx.mediaAsset.findUnique({
+          where: { fileId: requestedImageId },
+          select: { id: true },
+        })
+      : null;
+
+  const lockedIdSet = new Set(lockedIds);
+  const missingLock =
+    oldAssets.some((asset) => !lockedIdSet.has(asset.id)) ||
+    (requestedAsset !== null && !lockedIdSet.has(requestedAsset.id));
+  if (missingLock) {
+    throw new MediaLockSetChangedError();
+  }
+
+  return oldAssets;
+}
+
+async function releaseUnreferencedMedia(
+  tx: Prisma.TransactionClient,
+  assets: MediaAsset[],
+  excludeAssetId: string | null,
+): Promise<void> {
+  for (const asset of assets) {
+    if (
+      asset.id === excludeAssetId ||
+      asset.status !== "ATTACHED" ||
+      asset.fileId === null ||
+      asset.url === null ||
+      asset.deletedAt !== null ||
+      asset.deletionClaimId !== null ||
+      asset.deletionClaimedAt !== null
+    ) {
+      continue;
+    }
+
+    const references = await verifyMediaReferences(tx, {
+      fileId: asset.fileId,
+      url: asset.url,
+    });
+    if (references.totalMatchingRecords !== 0) {
+      continue;
+    }
+
+    const updated = await tx.mediaAsset.updateManyAndReturn({
+      where: {
+        id: asset.id,
+        status: "ATTACHED",
+        updatedAt: asset.updatedAt,
+        fileId: asset.fileId,
+        url: asset.url,
+        deletedAt: null,
+        deletionClaimId: null,
+        deletionClaimedAt: null,
+      },
+      data: {
+        status: "DELETE_PENDING",
+        expiresAt: null,
+      },
+    });
+    if (updated.length !== 1) {
+      throw new ServiceMediaConflictError(
+        "Service media changed concurrently; retry in a fresh request",
+      );
+    }
+  }
 }
 
 export async function createAdminService(
@@ -289,21 +469,18 @@ export async function createAdminService(
 
   if (explicitSlug !== undefined) {
     try {
-      const record = await prisma.$transaction(
-        async (tx) => {
-          const image = requestedImageId
-            ? await resolveAttachedImage(tx, {
-                imagePublicId: requestedImageId,
-                actorUserId,
-              })
-            : null;
-          return tx.service.create({
-            data: toCreateData(input, explicitSlug, image),
-            include: { _count: { select: { enquiries: true } } },
-          });
-        },
-        { isolationLevel: "Serializable" },
-      );
+      const record = await runServiceWriteTransaction(async (tx) => {
+        const image = requestedImageId
+          ? await resolveAttachedImage(tx, {
+              imagePublicId: requestedImageId,
+              actorUserId,
+            })
+          : null;
+        return tx.service.create({
+          data: toCreateData(input, explicitSlug, image),
+          include: { _count: { select: { enquiries: true } } },
+        });
+      });
       return toAdminService(record);
     } catch (error) {
       mapServiceWriteError(error, explicitSlug);
@@ -313,46 +490,35 @@ export async function createAdminService(
   const candidates = slugCandidates(generateServiceSlug(input.title));
 
   for (const slug of candidates) {
-    for (let attempt = 1; attempt <= MAX_SERIALIZABLE_ATTEMPTS; attempt += 1) {
-      try {
-        const record = await prisma.$transaction(
-          async (tx) => {
-            const existing = await tx.service.findUnique({
-              where: { slug },
-              select: { id: true },
-            });
-            if (existing) {
-              return null;
-            }
-            const image = requestedImageId
-              ? await resolveAttachedImage(tx, {
-                  imagePublicId: requestedImageId,
-                  actorUserId,
-                })
-              : null;
-            return tx.service.create({
-              data: toCreateData(input, slug, image),
-              include: { _count: { select: { enquiries: true } } },
-            });
-          },
-          { isolationLevel: "Serializable" },
-        );
-        if (record === null) {
-          break;
+    try {
+      const record = await runServiceWriteTransaction(async (tx) => {
+        const existing = await tx.service.findUnique({
+          where: { slug },
+          select: { id: true },
+        });
+        if (existing) {
+          return null;
         }
-        return toAdminService(record);
-      } catch (error) {
-        if (isSlugUniqueViolation(error)) {
-          break;
-        }
-        if (
-          hasSerializableConflictCode(error) &&
-          attempt < MAX_SERIALIZABLE_ATTEMPTS
-        ) {
-          continue;
-        }
-        mapServiceWriteError(error);
+        const image = requestedImageId
+          ? await resolveAttachedImage(tx, {
+              imagePublicId: requestedImageId,
+              actorUserId,
+            })
+          : null;
+        return tx.service.create({
+          data: toCreateData(input, slug, image),
+          include: { _count: { select: { enquiries: true } } },
+        });
+      });
+      if (record === null) {
+        continue;
       }
+      return toAdminService(record);
+    } catch (error) {
+      if (isSlugUniqueViolation(error)) {
+        continue;
+      }
+      mapServiceWriteError(error);
     }
   }
 
@@ -365,61 +531,72 @@ export async function updateAdminService(
   actorUserId: string,
 ): Promise<AdminService> {
   try {
-    const record = await prisma.$transaction(
-      async (tx) => {
-        const rows = await tx.$queryRaw<Array<{ id: string; imagePublicId: string | null; imageUrl: string | null }>>`
-          SELECT id, image_public_id AS "imagePublicId", image_url AS "imageUrl"
-          FROM services
-          WHERE id = ${id}::uuid
-          FOR UPDATE
-        `;
-        const existing = rows[0];
+    const record = await runServiceWriteTransaction(async (tx) => {
+      const rows = await tx.$queryRaw<LockedServiceRow[]>`
+        SELECT id, image_public_id AS "imagePublicId", image_url AS "imageUrl"
+        FROM services
+        WHERE id = ${id}::uuid
+        FOR UPDATE
+      `;
+      const existing = rows[0];
 
-        if (!existing) {
-          throw new ServiceNotFoundError();
-        }
+      if (!existing) {
+        throw new ServiceNotFoundError();
+      }
 
-        let image: { imageUrl: string; imagePublicId: string } | null | undefined;
-        if ("imagePublicId" in input) {
-          const requested = input.imagePublicId ?? null;
-          const current = existing.imagePublicId ?? null;
+      const requestedImageId =
+        "imagePublicId" in input && input.imagePublicId !== undefined
+          ? input.imagePublicId
+          : undefined;
+      const currentPublicId = existing.imagePublicId ?? null;
+      const imageChanges =
+        requestedImageId !== undefined &&
+        (requestedImageId === null
+          ? existing.imagePublicId !== null || existing.imageUrl !== null
+          : requestedImageId !== currentPublicId);
 
-          if (requested === null) {
-            if (current !== null) {
-              throw new ServiceMediaConflictError(
-                "Service image removal/replacement is not supported in this phase",
-              );
-            }
-            image = undefined;
-          } else if (requested === current) {
-            image = undefined;
-          } else {
-            if (current !== null) {
-              throw new ServiceMediaConflictError(
-                "Service image replacement is not supported in this phase",
-              );
-            }
-            image = await resolveAttachedImage(tx, {
-              imagePublicId: requested,
-              actorUserId,
-            });
-          }
-        }
-
+      if (!imageChanges) {
         return tx.service.update({
           where: { id },
-          data: toUpdateData(input, image ?? undefined),
+          data: toUpdateData(input),
           include: { _count: { select: { enquiries: true } } },
         });
-      },
-      { isolationLevel: "Serializable" },
-    );
+      }
+
+      const oldAssets = await lockMediaCandidates(
+        tx,
+        existing,
+        requestedImageId,
+      );
+
+      let image: { imageUrl: string | null; imagePublicId: string | null };
+      let attachedAssetId: string | null = null;
+      if (requestedImageId === null) {
+        image = { imageUrl: null, imagePublicId: null };
+      } else {
+        const attached = await resolveAttachedImage(tx, {
+          imagePublicId: requestedImageId,
+          actorUserId,
+        });
+        image = {
+          imageUrl: attached.imageUrl,
+          imagePublicId: attached.imagePublicId,
+        };
+        attachedAssetId = attached.id;
+      }
+
+      const updated = await tx.service.update({
+        where: { id },
+        data: toUpdateData(input, image),
+        include: { _count: { select: { enquiries: true } } },
+      });
+
+      await releaseUnreferencedMedia(tx, oldAssets, attachedAssetId);
+      return updated;
+    });
 
     return toAdminService(record);
   } catch (error) {
-    if (error instanceof ServiceNotFoundError || error instanceof ServiceMediaConflictError) {
-      throw error;
-    }
     mapServiceWriteError(error);
   }
 }
@@ -428,8 +605,8 @@ export async function deleteAdminService(
   id: string
 ): Promise<AdminServiceDeleteData> {
   try {
-    await prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ id: string; imagePublicId: string | null; imageUrl: string | null }>>`
+    await runServiceWriteTransaction(async (tx) => {
+      const rows = await tx.$queryRaw<LockedServiceRow[]>`
         SELECT id, image_public_id AS "imagePublicId", image_url AS "imageUrl"
         FROM services
         WHERE id = ${id}::uuid
@@ -446,20 +623,12 @@ export async function deleteAdminService(
         throw new ServiceHasEnquiriesError();
       }
 
-      if ((existing.imagePublicId ?? null) !== null || (existing.imageUrl ?? null) !== null) {
-        throw new ServiceMediaConflictError(
-          "Cannot delete a service that still references media; remove/replacement flow is not supported in this phase",
-        );
-      }
-
+      const oldAssets = await lockMediaCandidates(tx, existing, null);
       await tx.service.delete({ where: { id } });
+      await releaseUnreferencedMedia(tx, oldAssets, null);
     });
   } catch (error) {
-    if (
-      error instanceof ServiceNotFoundError ||
-      error instanceof ServiceHasEnquiriesError ||
-      error instanceof ServiceMediaConflictError
-    ) {
+    if (error instanceof ServiceError || error instanceof MediaAttachmentError) {
       throw error;
     }
     const mapped = mapServiceDatabaseError(error);
@@ -469,7 +638,7 @@ export async function deleteAdminService(
     if (isEnquiryForeignKeyViolation(error)) {
       throw new ServiceHasEnquiriesError();
     }
-    throw error;
+    mapServiceWriteError(error);
   }
 
   return { id, deleted: true };

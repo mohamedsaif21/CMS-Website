@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import http from "node:http";
 import net from "node:net";
-import { copyFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { encode } from "next-auth/jwt";
@@ -161,15 +161,19 @@ async function main() {
       "const http=require('node:http');",
       "const next=require('next');",
       "(async()=>{",
-      `const app=next({dev:true,webpack:true,turbopack:false,dir:${JSON.stringify(tempProject)}});`,
+      `const port=Number(process.env.HTTP_TEST_PORT);`,
+      `const app=next({dev:true,webpack:true,turbopack:false,dir:${JSON.stringify(tempProject)},hostname:'127.0.0.1',port});`,
       "await app.prepare();",
       "const handle=app.getRequestHandler();",
       "const server=http.createServer((req,res)=>handle(req,res));",
-      "process.on('message',async(message)=>{if(message==='stop'){server.close();await app.close();process.exit(0);}});",
-      "server.listen(Number(process.env.HTTP_TEST_PORT),'127.0.0.1',()=>console.log('HTTP_TEST_LISTENING'));",
+      "let stopping=false;",
+      "process.on('message',async(message)=>{if(message==='stop'&&!stopping){stopping=true;await app.close();server.close();server.closeAllConnections();process.exit(0);}});",
+      "server.listen(port,'127.0.0.1',()=>console.log('HTTP_TEST_LISTENING'));",
       "})().catch((error)=>{console.error(error);process.exit(1);});",
     ].join("");
-    child = spawn(process.execPath, ["-e", serverCode], {
+    const serverFile = join(tempProject, "server.cjs");
+    writeFileSync(serverFile, serverCode, "utf8");
+    child = spawn(process.execPath, [serverFile], {
       cwd: tempProject,
       env: {
         ...process.env,
@@ -332,6 +336,312 @@ async function main() {
     assert.equal(actorMapping.status, 404);
     assert.equal(actorMapping.body.message, "Selected image was not found");
     pass("HTTP repository uses authenticated session actor rather than client identity");
+
+    const trustedId = String(trustedData.id);
+    const trustedPath = `/api/admin/services/${trustedId}`;
+    const unauthPatch = await jsonCall("PATCH", trustedPath, {
+      body: { imagePublicId: null },
+    });
+    const inactivePatch = await jsonCall("PATCH", trustedPath, {
+      token: inactiveCookie,
+      body: { imagePublicId: null },
+    });
+    const unauthDelete = await jsonCall("DELETE", trustedPath);
+    const inactiveDelete = await jsonCall("DELETE", trustedPath, {
+      token: inactiveCookie,
+    });
+    assert.equal(unauthPatch.status, 401);
+    assert.equal(inactivePatch.status, 403);
+    assert.equal(unauthDelete.status, 401);
+    assert.equal(inactiveDelete.status, 403);
+    assert.equal(
+      (await prisma.service.findUniqueOrThrow({ where: { id: trustedId } })).imagePublicId,
+      requireFileId(validAsset),
+    );
+    pass("HTTP PATCH/DELETE enforce active authenticated admin authorization");
+
+    const rejectedUrlCandidate = await createAsset({
+      uploadedById: owner.id,
+      destination: "services",
+      status: "PENDING",
+    });
+    const clientUrlPatch = await jsonCall("PATCH", trustedPath, {
+      token: ownerCookie,
+      body: {
+        imagePublicId: requireFileId(rejectedUrlCandidate),
+        imageUrl: "https://evil.example/forged.png",
+      },
+    });
+    assert.equal(clientUrlPatch.status, 400);
+    assert.equal(clientUrlPatch.body.code, "VALIDATION_ERROR");
+    assert.deepEqual(
+      await prisma.mediaAsset.findUniqueOrThrow({ where: { id: rejectedUrlCandidate.id } }),
+      rejectedUrlCandidate,
+    );
+
+    const httpForeignAsset = await createAsset({
+      uploadedById: other.id,
+      destination: "services",
+      status: "PENDING",
+    });
+    const wrongOwnerPatch = await jsonCall("PATCH", trustedPath, {
+      token: ownerCookie,
+      body: { imagePublicId: requireFileId(httpForeignAsset) },
+    });
+    assert.equal(wrongOwnerPatch.status, 404);
+    assert.equal(wrongOwnerPatch.body.code, "SERVICE_MEDIA_CONFLICT");
+    assert.equal(wrongOwnerPatch.body.message, "Selected image was not found");
+    assert.equal(wrongOwnerPatch.body.success, false);
+    assert.equal("stack" in wrongOwnerPatch.body, false);
+    assert.equal("meta" in wrongOwnerPatch.body, false);
+
+    const expiredPatchAsset = await createAsset({
+      uploadedById: owner.id,
+      destination: "services",
+      status: "PENDING",
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+    const invalidReplacements = await Promise.all([
+      jsonCall("PATCH", trustedPath, {
+        token: ownerCookie,
+        body: { imagePublicId: requireFileId(wrongDestination) },
+      }),
+      jsonCall("PATCH", trustedPath, {
+        token: ownerCookie,
+        body: { imagePublicId: requireFileId(expiredPatchAsset) },
+      }),
+    ]);
+    for (const rejected of invalidReplacements) {
+      assert.equal(rejected.status, 409);
+      assert.equal(rejected.body.code, "SERVICE_MEDIA_CONFLICT");
+      assert.equal(rejected.body.message, "Selected image cannot be attached");
+      assert.equal(rejected.body.success, false);
+      assert.equal("stack" in rejected.body, false);
+      assert.equal("meta" in rejected.body, false);
+    }
+
+    const actorPatchAsset = await createAsset({
+      uploadedById: owner.id,
+      destination: "services",
+      status: "PENDING",
+    });
+    const actorPatch = await jsonCall("PATCH", trustedPath, {
+      token: otherCookie,
+      body: { imagePublicId: requireFileId(actorPatchAsset) },
+    });
+    assert.equal(actorPatch.status, 404);
+    assert.equal(actorPatch.body.message, "Selected image was not found");
+    assert.equal(
+      (await prisma.service.findUniqueOrThrow({ where: { id: trustedId } })).imagePublicId,
+      requireFileId(validAsset),
+    );
+    assert.deepEqual(
+      await prisma.mediaAsset.findUniqueOrThrow({ where: { id: validAsset.id } }),
+      validAssetAfter,
+    );
+    pass("HTTP failed replacements preserve existing media and map safe controlled errors");
+
+    const httpReplacementAsset = await createAsset({
+      uploadedById: owner.id,
+      destination: "services",
+      status: "PENDING",
+    });
+    const httpReplaced = await jsonCall("PATCH", trustedPath, {
+      token: ownerCookie,
+      body: { imagePublicId: requireFileId(httpReplacementAsset), altText: "HTTP replacement alt" },
+    });
+    assert.equal(httpReplaced.status, 200);
+    assert.equal(httpReplaced.body.success, true);
+    assert.equal(httpReplaced.headers.get("location"), null);
+    const httpReplacedData = httpReplaced.body.data as Record<string, unknown>;
+    assert.equal(httpReplacedData.imagePublicId, requireFileId(httpReplacementAsset));
+    assert.equal((httpReplacedData.image as Record<string, unknown>).src, httpReplacementAsset.url);
+    assert.equal(
+      (await prisma.mediaAsset.findUniqueOrThrow({ where: { id: validAsset.id } })).status,
+      "DELETE_PENDING",
+    );
+    assert.equal(
+      (await prisma.mediaAsset.findUniqueOrThrow({ where: { id: httpReplacementAsset.id } })).status,
+      "ATTACHED",
+    );
+
+    const beforeHttpSameId = await prisma.mediaAsset.findUniqueOrThrow({
+      where: { id: httpReplacementAsset.id },
+    });
+    const httpSameId = await jsonCall("PATCH", trustedPath, {
+      token: ownerCookie,
+      body: { imagePublicId: requireFileId(httpReplacementAsset), altText: "Same ID alt" },
+    });
+    assert.equal(httpSameId.status, 200);
+    assert.deepEqual(
+      await prisma.mediaAsset.findUniqueOrThrow({ where: { id: httpReplacementAsset.id } }),
+      beforeHttpSameId,
+    );
+    pass("HTTP replacement derives trusted URL, releases old asset, and preserves same-ID metadata");
+
+    const httpRemoved = await jsonCall("PATCH", trustedPath, {
+      token: ownerCookie,
+      body: { imagePublicId: null },
+    });
+    assert.equal(httpRemoved.status, 200);
+    const httpRemovedData = httpRemoved.body.data as Record<string, unknown>;
+    assert.equal(httpRemovedData.imagePublicId, null);
+    assert.equal((httpRemovedData.image as Record<string, unknown>).src, "/images/admin-login-architecture.jpg");
+    const httpRemovedRow = await prisma.service.findUniqueOrThrow({ where: { id: trustedId } });
+    assert.equal(httpRemovedRow.imageUrl, null);
+    assert.equal(httpRemovedRow.imagePublicId, null);
+    assert.equal(
+      (await prisma.mediaAsset.findUniqueOrThrow({ where: { id: httpReplacementAsset.id } })).status,
+      "DELETE_PENDING",
+    );
+    pass("HTTP removal clears imageUrl and imagePublicId and schedules unshared old media");
+
+    const legacyHttpUrl = "/images/http-legacy-only.png";
+    const legacyHttpService = await prisma.service.create({
+      data: {
+        title: `${titlePrefix} legacy URL-only`,
+        slug: `${slugPrefix}legacy-url-only`,
+        category: "Home Renovation",
+        shortDescription: "Legacy fixture",
+        description: "Legacy fixture",
+        imageUrl: legacyHttpUrl,
+        imagePublicId: null,
+      },
+    });
+    tracked.serviceIds.add(legacyHttpService.id);
+    const legacyHttpRemoved = await jsonCall("PATCH", `/api/admin/services/${legacyHttpService.id}`, {
+      token: ownerCookie,
+      body: { imagePublicId: null },
+    });
+    assert.equal(legacyHttpRemoved.status, 200);
+    const legacyHttpAfter = await prisma.service.findUniqueOrThrow({
+      where: { id: legacyHttpService.id },
+    });
+    assert.equal(legacyHttpAfter.imageUrl, null);
+    assert.equal(legacyHttpAfter.imagePublicId, null);
+    assert.equal(await prisma.mediaAsset.count({ where: { url: legacyHttpUrl } }), 0);
+
+    const legacyDeletePublicId = `legacy-http-${randomUUID()}`;
+    const legacyDeleteUrl = `https://legacy.example/${randomUUID()}.png`;
+    const legacyHttpDelete = await prisma.service.create({
+      data: {
+        title: `${titlePrefix} legacy delete`,
+        slug: `${slugPrefix}legacy-delete`,
+        category: "Home Renovation",
+        shortDescription: "Legacy fixture",
+        description: "Legacy fixture",
+        imageUrl: legacyDeleteUrl,
+        imagePublicId: legacyDeletePublicId,
+      },
+    });
+    tracked.serviceIds.add(legacyHttpDelete.id);
+    const legacyDeleted = await jsonCall("DELETE", `/api/admin/services/${legacyHttpDelete.id}`, {
+      token: ownerCookie,
+    });
+    assert.equal(legacyDeleted.status, 200);
+    assert.equal(await prisma.service.findUnique({ where: { id: legacyHttpDelete.id } }), null);
+    assert.equal(
+      await prisma.mediaAsset.count({
+        where: { OR: [{ fileId: legacyDeletePublicId }, { url: legacyDeleteUrl }] },
+      }),
+      0,
+    );
+    pass("HTTP legacy removal/deletion succeeds without registering or scheduling legacy assets");
+
+    const httpDeleteAsset = await createAsset({
+      uploadedById: owner.id,
+      destination: "services",
+      status: "PENDING",
+    });
+    const reattachedForDelete = await jsonCall("PATCH", trustedPath, {
+      token: ownerCookie,
+      body: { imagePublicId: requireFileId(httpDeleteAsset) },
+    });
+    assert.equal(reattachedForDelete.status, 200);
+    const attachedDeleteAssetBefore = await prisma.mediaAsset.findUniqueOrThrow({
+      where: { id: httpDeleteAsset.id },
+    });
+    const httpEnquiry = await prisma.enquiry.create({
+      data: {
+        name: "HTTP Enquiry",
+        phone: "0000000000",
+        message: `${titlePrefix} HTTP deletion guard`,
+        serviceId: trustedId,
+      },
+    });
+    tracked.enquiriesIds.add(httpEnquiry.id);
+    const enquiryBlockedDelete = await jsonCall("DELETE", trustedPath, {
+      token: ownerCookie,
+    });
+    assert.equal(enquiryBlockedDelete.status, 409);
+    assert.equal(enquiryBlockedDelete.body.code, "SERVICE_HAS_ENQUIRIES");
+    assert.equal(await prisma.service.findUnique({ where: { id: trustedId } }) !== null, true);
+    assert.deepEqual(
+      await prisma.mediaAsset.findUniqueOrThrow({ where: { id: httpDeleteAsset.id } }),
+      attachedDeleteAssetBefore,
+    );
+
+    await prisma.enquiry.delete({ where: { id: httpEnquiry.id } });
+    tracked.enquiriesIds.delete(httpEnquiry.id);
+    const releasedDelete = await jsonCall("DELETE", trustedPath, {
+      token: ownerCookie,
+    });
+    assert.equal(releasedDelete.status, 200);
+    assert.equal(releasedDelete.body.success, true);
+    assert.deepEqual(releasedDelete.body.data, { id: trustedId, deleted: true });
+    assert.equal(await prisma.service.findUnique({ where: { id: trustedId } }), null);
+    assert.equal(
+      (await prisma.mediaAsset.findUniqueOrThrow({ where: { id: httpDeleteAsset.id } })).status,
+      "DELETE_PENDING",
+    );
+    pass("HTTP DELETE preserves enquiry guard and releases attached media once deletion succeeds");
+
+    const raceCreateA = await jsonCall("POST", "/api/admin/services", {
+      token: ownerCookie,
+      body: servicePayload(`${slugPrefix}http-race-a`),
+    });
+    const raceCreateB = await jsonCall("POST", "/api/admin/services", {
+      token: ownerCookie,
+      body: servicePayload(`${slugPrefix}http-race-b`),
+    });
+    assert.equal(raceCreateA.status, 201);
+    assert.equal(raceCreateB.status, 201);
+    const raceServiceA = String((raceCreateA.body.data as Record<string, unknown>).id);
+    const raceServiceB = String((raceCreateB.body.data as Record<string, unknown>).id);
+    tracked.serviceIds.add(raceServiceA);
+    tracked.serviceIds.add(raceServiceB);
+    const raceHttpAsset = await createAsset({
+      uploadedById: owner.id,
+      destination: "services",
+      status: "PENDING",
+    });
+    const [racePatchA, racePatchB] = await Promise.all([
+      jsonCall("PATCH", `/api/admin/services/${raceServiceA}`, {
+        token: ownerCookie,
+        body: { imagePublicId: requireFileId(raceHttpAsset) },
+      }),
+      jsonCall("PATCH", `/api/admin/services/${raceServiceB}`, {
+        token: ownerCookie,
+        body: { imagePublicId: requireFileId(raceHttpAsset) },
+      }),
+    ]);
+    assert.deepEqual([racePatchA.status, racePatchB.status].sort(), [200, 409]);
+    const raceConflict = racePatchA.status === 409 ? racePatchA : racePatchB;
+    assert.equal(raceConflict.body.success, false);
+    assert.equal(raceConflict.body.code, "SERVICE_MEDIA_CONFLICT");
+    assert.equal(raceConflict.body.message, "Selected image cannot be attached");
+    assert.equal("stack" in raceConflict.body, false);
+    assert.equal("meta" in raceConflict.body, false);
+    const raceRows = await prisma.service.findMany({
+      where: { id: { in: [raceServiceA, raceServiceB] } },
+    });
+    assert.equal(raceRows.filter((row) => row.imagePublicId === requireFileId(raceHttpAsset)).length, 1);
+    assert.equal(raceRows.filter((row) => row.imagePublicId === null).length, 1);
+    assert.equal(
+      (await prisma.mediaAsset.findUniqueOrThrow({ where: { id: raceHttpAsset.id } })).status,
+      "ATTACHED",
+    );
+    pass("HTTP concurrent replacement race yields one success and one controlled safe 409");
   } catch (error) {
     failure = error;
   }

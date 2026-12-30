@@ -211,15 +211,19 @@ export async function createDbTestHarness() {
   }
 
   async function verifyTarget(): Promise<void> {
-    const [{ currentDatabase }] = await prisma.$queryRaw<
-      { currentDatabase: string }[]
-    >`SELECT current_database() AS "currentDatabase"`;
-    assert.equal(currentDatabase, "kavis_media_test");
-
-    const [{ inRecovery }] = await prisma.$queryRaw<
-      { inRecovery: boolean }[]
-    >`SELECT pg_is_in_recovery() AS "inRecovery"`;
-    assert.equal(inRecovery, false);
+    const [identity] = await prisma.$queryRaw<
+      {
+        currentDatabase: string;
+        currentUser: string;
+        sessionUser: string;
+        inRecovery: boolean;
+      }[]
+    >`SELECT current_database() AS "currentDatabase", current_user AS "currentUser", session_user AS "sessionUser", pg_is_in_recovery() AS "inRecovery"`;
+    const expectedUser = decodeURIComponent(isolatedUrl.username);
+    assert.equal(identity.currentDatabase, "kavis_media_test");
+    assert.equal(identity.currentUser, expectedUser);
+    assert.equal(identity.sessionUser, expectedUser);
+    assert.equal(identity.inRecovery, false);
 
     const migrations = await prisma.$queryRaw<
       { migration_name: string; finished: boolean }[]
