@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -18,7 +19,6 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 
-import { BrandMark } from "@/components/admin/brand-mark";
 import {
   ADMIN_NAV_GROUPS,
   getAdminPageTitle,
@@ -267,24 +267,29 @@ export function AdminShell({ admin, children }: AdminShellProps) {
           )}
         >
           {/* Sidebar Brand Lockup */}
-          <div
+          <Link
+            href="/admin"
+            aria-label="KAVI'S Construction and Renovation – Admin Dashboard"
             className={cn(
-              "flex h-16 shrink-0 items-center border-b border-white/[0.08]",
-              sidebarCollapsed ? "justify-center px-3" : "gap-3 px-5"
+              "flex h-16 shrink-0 items-center border-b border-white/[0.08] outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/30",
+              sidebarCollapsed ? "justify-center px-3" : "gap-2.5 px-4"
             )}
           >
-            <BrandMark className="size-7 text-white" />
+            <Image
+              src="/images/website/logo/company-logo-mark-header.webp"
+              alt="KAVI'S Construction and Renovation logo"
+              width={225}
+              height={186}
+              unoptimized
+              priority
+              className="h-8 w-auto shrink-0 object-contain brightness-110"
+            />
             {sidebarCollapsed ? null : (
-              <div className="flex min-w-0 flex-col">
-                <span className="truncate text-[0.875rem] leading-tight font-semibold tracking-[-0.015em] text-white">
-                  Kavis Construction
-                </span>
-                <span className="truncate text-[0.625rem] leading-tight font-medium tracking-[0.14em] text-neutral-400 uppercase">
-                  Admin Console
-                </span>
-              </div>
+              <span className="min-w-0 text-[0.8125rem] leading-[1.22] font-semibold tracking-[-0.015em] text-white">
+                KAVI&apos;S Construction and Renovation
+              </span>
             )}
-          </div>
+          </Link>
 
           <SidebarNavContent pathname={pathname} collapsed={sidebarCollapsed} />
 
@@ -334,18 +339,29 @@ export function AdminShell({ admin, children }: AdminShellProps) {
           <Dialog.Portal>
             <Dialog.Backdrop className="fixed inset-0 z-40 bg-neutral-950/60 backdrop-blur-[2px] transition-opacity duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0 lg:hidden" />
             <Dialog.Popup className="fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-3rem))] flex-col border-r border-white/10 bg-neutral-950 text-white shadow-2xl outline-none transition-transform duration-250 ease-out data-starting-style:-translate-x-full data-ending-style:-translate-x-full lg:hidden">
-              <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <BrandMark className="size-7 text-white" />
+              <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/[0.08] px-4">
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-w-0 items-center gap-2.5 outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-white/30"
+                >
+                  <Image
+                    src="/images/website/logo/company-logo-mark-header.webp"
+                    alt="KAVI'S Construction and Renovation logo"
+                    width={225}
+                    height={186}
+                    unoptimized
+                    className="h-8 w-auto shrink-0 object-contain brightness-110"
+                  />
                   <div className="flex min-w-0 flex-col">
-                    <Dialog.Title className="truncate text-[0.875rem] leading-tight font-semibold tracking-[-0.015em] text-white">
-                      Kavis Construction
+                    <Dialog.Title className="text-[0.8125rem] leading-[1.22] font-semibold tracking-[-0.015em] text-white">
+                      KAVI&apos;S Construction and Renovation
                     </Dialog.Title>
-                    <Dialog.Description className="truncate text-[0.625rem] leading-tight font-medium tracking-[0.14em] text-neutral-400 uppercase">
-                      Admin Console
+                    <Dialog.Description className="sr-only">
+                      Administrator navigation menu
                     </Dialog.Description>
                   </div>
-                </div>
+                </Link>
                 <Dialog.Close
                   aria-label="Close navigation menu"
                   className="flex size-9 shrink-0 items-center justify-center rounded-lg text-neutral-300 transition-colors duration-150 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
@@ -418,6 +434,22 @@ export function AdminShell({ admin, children }: AdminShellProps) {
                 className="hidden h-5 w-px bg-neutral-200 sm:block"
                 aria-hidden="true"
               />
+
+              {/* Compact exact logo mark on mobile/tablet navbar */}
+              <Link
+                href="/admin"
+                aria-label="KAVI'S Construction and Renovation – Admin Dashboard"
+                className="inline-flex shrink-0 items-center gap-2 lg:hidden"
+              >
+                <Image
+                  src="/images/website/logo/company-logo-mark-header.webp"
+                  alt="KAVI'S Construction and Renovation logo"
+                  width={225}
+                  height={186}
+                  unoptimized
+                  className="h-7 w-auto shrink-0 object-contain"
+                />
+              </Link>
 
               <span className="truncate text-[0.9375rem] font-semibold tracking-[-0.02em] text-neutral-950">
                 {pageTitle}

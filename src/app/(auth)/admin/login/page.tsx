@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ShieldCheck } from "lucide-react";
 
-import { BrandMark } from "@/components/admin/brand-mark";
 import { AdminLoginForm } from "@/components/admin/login-form";
 import { getAdminAuthorization } from "@/lib/authorization";
 
@@ -88,12 +87,20 @@ async function AdminLoginContent() {
 
         {/* Top Branding Lockup */}
         <div className="relative z-10 flex items-center gap-3 text-white motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-700">
-          <BrandMark className="size-8 text-white" />
+          <Image
+            src="/images/website/logo/company-logo-mark-header.webp"
+            alt="KAVI'S Construction and Renovation logo"
+            width={225}
+            height={186}
+            unoptimized
+            priority
+            className="h-9 w-auto shrink-0 object-contain brightness-110"
+          />
           <div className="flex flex-col">
-            <span className="text-[0.9375rem] leading-tight font-semibold tracking-[-0.01em] text-white">
-              Kavis Construction
+            <span className="text-[0.9375rem] leading-tight font-semibold tracking-[-0.015em] text-white">
+              KAVI&apos;S Construction and Renovation
             </span>
-            <span className="text-[0.6875rem] leading-tight font-medium tracking-[0.14em] text-white/75 uppercase">
+            <span className="mt-0.5 text-[0.6875rem] leading-tight font-medium tracking-[0.14em] text-white/75 uppercase">
               Administrator Portal
             </span>
           </div>
@@ -125,12 +132,19 @@ async function AdminLoginContent() {
         <div className="w-full max-w-[380px] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
           {/* Mobile-only Brand Lockup (photographic panel hidden below lg) */}
           <div className="mb-10 flex items-center gap-3 lg:hidden">
-            <BrandMark className="size-8 text-neutral-950" />
+            <Image
+              src="/images/website/logo/company-logo-mark-header.webp"
+              alt="KAVI'S Construction and Renovation logo"
+              width={225}
+              height={186}
+              unoptimized
+              className="h-9 w-auto shrink-0 object-contain"
+            />
             <div className="flex flex-col">
               <span className="text-[0.9375rem] leading-tight font-semibold tracking-[-0.015em] text-neutral-950">
-                Kavis Construction
+                KAVI&apos;S Construction and Renovation
               </span>
-              <span className="text-[0.6875rem] leading-tight font-medium tracking-[0.12em] text-neutral-500 uppercase">
+              <span className="mt-0.5 text-[0.6875rem] leading-tight font-medium tracking-[0.12em] text-neutral-500 uppercase">
                 Administrator Portal
               </span>
             </div>
