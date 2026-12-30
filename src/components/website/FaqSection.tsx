@@ -73,7 +73,7 @@ export function FaqSection({ items = DEFAULT_FAQ_ITEMS }: FaqSectionProps) {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="kavis-section border-t border-[var(--kavis-border)] bg-[var(--kavis-bg-muted)]"
+      className="kavis-section border-t border-[var(--kavis-border)] bg-[var(--kavis-bg)]"
     >
       <div className="kavis-container">
         <div className="mx-auto max-w-[768px]">

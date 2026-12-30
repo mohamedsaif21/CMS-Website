@@ -5,6 +5,7 @@ import { HeroSection } from "@/components/website/HeroSection";
 import { ProcessSection } from "@/components/website/ProcessSection";
 import { ProjectsGallery } from "@/components/website/ProjectsGallery";
 import { PromoBanner } from "@/components/website/PromoBanner";
+import { ReviewsSection } from "@/components/website/ReviewsSection";
 import { ServicesSection } from "@/components/website/ServicesSection";
 import { TrustedPartnersStrip } from "@/components/website/TrustedPartnersStrip";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
@@ -48,11 +49,18 @@ export default async function HomePage() {
           <PromoBanner banners={content.promoBanners} />
         </div>
 
-        {/* 8. Frequently Asked Questions */}
+        {/* 8. Customer Reviews */}
+        <ReviewsSection
+          heading={content.reviewsHeading}
+          note={content.testimonialsNote}
+          testimonials={content.testimonials}
+        />
+
+        {/* 9. Frequently Asked Questions */}
         <FaqSection />
       </main>
 
-      {/* 9. Consultation CTA & Footer */}
+      {/* 10. Consultation CTA & Footer */}
       <WebsiteFooter site={content.site} footer={content.footer} />
     </div>
   );
