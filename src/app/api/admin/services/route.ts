@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   await connection();
 
   try {
-    const { error } = await requireApiAdmin();
+    const { admin, error } = await requireApiAdmin();
 
     if (error) {
       return error;
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
 
     const body = await parseJsonRequestBody(request);
     const input = createServiceSchema.parse(body);
-    const data = await createAdminService(input);
+    const data = await createAdminService(input, admin.id);
 
     return serviceJsonResponse(data, 201);
   } catch (error) {

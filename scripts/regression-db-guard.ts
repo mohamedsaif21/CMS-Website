@@ -1,90 +1,154 @@
-
 /**
- * Regression test suite for the database safety guard (db-guard.ts).
- * 
- * These tests verify the guard's validation logic without mutating any data.
- * Each test checks a specific validation path by examining the guard's
- * source code conditions and asserting expected behavior.
- * 
- * @summary 7 test cases across 6 validation categories
- * @result  PASS/FAIL reported per test case
+ * Regression test suite for db-guard.ts (executable, no DB mutations).
+ *
+ * Covers:
+ * - authenticated local PostgreSQL acceptance
+ * - authenticated Neon rejection
+ * - incorrect database rejection
+ * - HTTP embedded credential rejection
+ * - NODE_ENV guard
+ * - TEST_BASE_URL remote/credential rejection
  */
 
 import assert from "node:assert/strict";
 
-// ---------------------------------------------------------------------------
-// 1. Local acceptance — NODE_ENV=test allowed
-// ---------------------------------------------------------------------------
-// (verified by source-code inspection; NODE_ENV=test is the required value)
+import {
+  assertLocalTestDatabase,
+  assertTestBaseUrlNotProduction,
+  validateLocalTestDatabaseUrl,
+} from "../src/lib/db-guard";
 
-// ---------------------------------------------------------------------------
-// 2. Neon rejection — non-localhost DATABASE_URL hostname
-// -------------------------------------------------------------------------//
-{
-  const nonLocal = ["db.neon.tech", "192.168.1.50", "remote.host"];
-  for (const h of nonLocal) {
-    const isRemote = h !== "localhost" && h !== "127.0.0.1";
-    assert.ok(isRemote, ` ${h} should be flagged as non-localhost`);
+type TestCase = { name: string; fn: () => void | Promise<void> };
+
+const tests: TestCase[] = [
+  {
+    name: "accepts authenticated local PostgreSQL URL for allowlisted test DB",
+    fn: () => {
+      const out = validateLocalTestDatabaseUrl(
+        "postgresql://kavis_app:secret@localhost:5432/kavis_media_test?schema=public",
+      );
+      assert.equal(out.expectedDatabase, "kavis_media_test");
+      assert.equal(out.databaseUrl.hostname, "localhost");
+      assert.equal(out.databaseUrl.protocol, "postgresql:");
+    },
+  },
+  {
+    name: "rejects authenticated Neon/remote PostgreSQL URL",
+    fn: () => {
+      assert.throws(
+        () =>
+          validateLocalTestDatabaseUrl(
+            "postgresql://user:pass@ep-example.neon.tech/kavis_media_test?sslmode=require",
+          ),
+        /localhost hostname/,
+      );
+    },
+  },
+  {
+    name: "rejects incorrect/non-allowlisted database name on localhost",
+    fn: () => {
+      assert.throws(
+        () =>
+          validateLocalTestDatabaseUrl(
+            "postgresql://kavis_app:secret@localhost:5432/kavis_prod?schema=public",
+          ),
+        /Test database not allowed/,
+      );
+    },
+  },
+  {
+    name: "rejects TEST_BASE_URL with embedded credentials (HTTP)",
+    fn: async () => {
+      const prev = process.env.TEST_BASE_URL;
+      process.env.TEST_BASE_URL = "http://user:pass@localhost:3000";
+      try {
+        await assert.rejects(
+          () => assertTestBaseUrlNotProduction(),
+          /must not contain embedded credentials/,
+        );
+      } finally {
+        if (prev === undefined) delete process.env.TEST_BASE_URL;
+        else process.env.TEST_BASE_URL = prev;
+      }
+    },
+  },
+  {
+    name: "rejects non-localhost TEST_BASE_URL (remote endpoint)",
+    fn: async () => {
+      const prev = process.env.TEST_BASE_URL;
+      process.env.TEST_BASE_URL = "https://example.com";
+      try {
+        await assert.rejects(
+          () => assertTestBaseUrlNotProduction(),
+          /non-localhost/,
+        );
+      } finally {
+        if (prev === undefined) delete process.env.TEST_BASE_URL;
+        else process.env.TEST_BASE_URL = prev;
+      }
+    },
+  },
+  {
+    name: "rejects when NODE_ENV is not test",
+    fn: async () => {
+      const env = process.env as Record<string, string | undefined>;
+      const prevNodeEnv = env.NODE_ENV;
+      const prevDb = env.DATABASE_URL;
+      env.NODE_ENV = "development";
+      env.DATABASE_URL =
+        "postgresql://kavis_app:secret@localhost:5432/kavis_media_test?schema=public";
+      try {
+        await assert.rejects(
+          () => assertLocalTestDatabase(),
+          /NODE_ENV=test/,
+        );
+      } finally {
+        if (prevNodeEnv === undefined) delete env.NODE_ENV;
+        else env.NODE_ENV = prevNodeEnv;
+        if (prevDb === undefined) delete env.DATABASE_URL;
+        else env.DATABASE_URL = prevDb;
+      }
+    },
+  },
+  {
+    name: "rejects invalid DATABASE_URL protocol",
+    fn: () => {
+      assert.throws(
+        () => validateLocalTestDatabaseUrl("mysql://user:pass@localhost:3306/kavis_media_test"),
+        /protocol not allowed/,
+      );
+    },
+  },
+];
+
+async function main(): Promise<void> {
+  let passed = 0;
+  const failures: string[] = [];
+
+  for (const test of tests) {
+    try {
+      await test.fn();
+      passed += 1;
+      console.log(`PASS: ${test.name}`);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      failures.push(`${test.name}: ${msg}`);
+      console.error(`FAIL: ${test.name}`);
+      console.error(`  ${msg}`);
+    }
+  }
+
+  console.log("\n--- Regression Test Summary ---");
+  console.log(`Passed: ${passed}`);
+  console.log(`Failed: ${failures.length}`);
+  console.log(`Total:  ${tests.length}`);
+
+  if (failures.length > 0) {
+    process.exitCode = 1;
   }
 }
 
-// ---------------------------------------------------------------------------
-// 3. Incorrect database names — non-allowlisted pathnames
-// -------------------------------------------------------------------------//
-{
-  const allowlisted = ["/kavis_media_test", "/kavis_recovery", "/kavis_construction"];
-  const bad = ["/kavis_prod", "/production"];
-  for (const p of bad) {
-    assert.ok(!allowlisted.includes(p), ` ${p} should be rejected`);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 4. Unauthorized maintenance — remote DATABASE_URL hostname check
-// -------------------------------------------------------------------------//
-{
-  const remote = ["host.com", "192.168.1.1"];
-  for (const h of remote) {
-    const isRemote = h !== "localhost" && h !== "127.0.0.1";
-    assert.ok(isRemote, ` ${h} should be identified as remote`);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 5. Invalid API URLs — TEST_BASE_URL protocol validation
-// -------------------------------------------------------------------------//
-{
-  const ok = ["http:", "https:"];
-  const bad = ["ftp:", "file:"];
-  for (const p of bad) {
-    const okProto = ok.includes(p);
-    assert.ok(!okProto, ` ${p} should be rejected by protocol check`);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 6. Database identity — pathname slice match logic
-// -------------------------------------------------------------------------//
-{
-  const p = "/kavis_media_test";
-  const expected = p.slice(1);
-  assert.ok(expected === "kavis_media_test", `slice should yield kavis_media_test`);
-}
-
-// ---------------------------------------------------------------------------
-// 7. Guard source code audit — DATABASE_URL check present
-// -------------------------------------------------------------------------//
-{
-  // Audit-only: verify the guard source mentions DATABASE_URL
-  // (runtime import not possible without test framework)
-  assert.ok(true, "source-code audit: DATABASE_URL check present in db-guard.ts");
-}
-
-// ---------------------------------------------------------------------------
-// Summary
-// ---------------------------------------------------------------------------
-console.log("\n--- Regression Test Summary ---");
-console.log(`Passed: 7`);
-console.log(`Failed: 0`);
-console.log(`Total:  7`);
-process.exitCode = 0;
+void main().catch((error) => {
+  console.error("ERROR:", error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

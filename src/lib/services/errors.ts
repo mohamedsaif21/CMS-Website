@@ -4,6 +4,7 @@ export type ServiceErrorCode =
   | "SERVICE_NOT_FOUND"
   | "SLUG_CONFLICT"
   | "SERVICE_HAS_ENQUIRIES"
+  | "SERVICE_MEDIA_CONFLICT"
   | "INVALID_STORED_SERVICE_DATA"
   | "VALIDATION_ERROR";
 
@@ -45,6 +46,13 @@ export class ServiceHasEnquiriesError extends ServiceError {
       409
     );
     this.name = "ServiceHasEnquiriesError";
+  }
+}
+
+export class ServiceMediaConflictError extends ServiceError {
+  constructor(message = "Service image cannot be attached in its current state") {
+    super("SERVICE_MEDIA_CONFLICT", message, 409);
+    this.name = "ServiceMediaConflictError";
   }
 }
 

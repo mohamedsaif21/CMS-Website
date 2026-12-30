@@ -1,67 +1,162 @@
+import {
+  CalendarCheck,
+  CheckCircle2,
+  ClipboardList,
+  FileSpreadsheet,
+  type LucideIcon,
+} from "lucide-react";
 import { FadeIn } from "./FadeIn";
 import type { ProcessStep } from "./types/cms";
 
-interface ProcessSectionProps {
-  heading: {
-    eyebrow: string;
-    heading: string;
-    description: string;
-  };
-  steps: ProcessStep[];
+interface ProcessHeading {
+  eyebrow: string;
+  heading: string;
+  description: string;
 }
 
-export function ProcessSection({ heading, steps }: ProcessSectionProps) {
+interface ProcessSectionProps {
+  heading?: ProcessHeading;
+  steps?: ProcessStep[];
+}
+
+const DEFAULT_HEADING: ProcessHeading = {
+  eyebrow: "HOW WE WORK",
+  heading: "Our Four-Step Process",
+  description:
+    "A straightforward workflow from initial visit to final walkthrough.",
+};
+
+const DEFAULT_STEPS: ProcessStep[] = [
+  {
+    id: "step-schedule-visit",
+    stepNumber: "01",
+    title: "Schedule Visit",
+    description: "Book a convenient date online or by phone.",
+    deliverable: "Confirmed appointment",
+  },
+  {
+    id: "step-onsite-inspection",
+    stepNumber: "02",
+    title: "On-Site Inspection",
+    description: "Room review and surface moisture checks.",
+    deliverable: "Site assessment notes",
+  },
+  {
+    id: "step-personalized-estimate",
+    stepNumber: "03",
+    title: "Personalized Estimate",
+    description: "Written scope and quote tailored to your materials.",
+    deliverable: "Written plan & estimate",
+  },
+  {
+    id: "step-execution-handover",
+    stepNumber: "04",
+    title: "Execution & Handover",
+    description: "Clean execution and room-by-room final walkthrough.",
+    deliverable: "Walkthrough & handover",
+  },
+];
+
+const STEP_ICONS: ReadonlyArray<LucideIcon> = [
+  CalendarCheck,
+  ClipboardList,
+  FileSpreadsheet,
+  CheckCircle2,
+];
+
+/**
+ * Phase 6.3 — Architectural Four-Step Work Process timeline.
+ * - Desktop (`lg+`): 4 horizontal steps connected by a subtle hairline rail.
+ * - Tablet (`sm`–`lg`): balanced 2×2 architectural grid.
+ * - Mobile (`< sm`): compact vertical timeline with left connecting line.
+ * Preserves existing `ProcessSectionProps` (`heading`, `steps`) for full CMS
+ * compatibility while supplying verified defaults when omitted.
+ */
+export function ProcessSection({
+  heading = DEFAULT_HEADING,
+  steps = DEFAULT_STEPS,
+}: ProcessSectionProps) {
   return (
     <section
       id="process"
       aria-labelledby="process-heading"
-      className="border-t border-[var(--kavis-border)] bg-[var(--kavis-bg-muted)] px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
+      className="kavis-section border-t border-[var(--kavis-border)] bg-[var(--kavis-surface)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="kavis-container">
         <FadeIn>
           <div className="mx-auto max-w-2xl text-center">
-            <p className="kavis-eyebrow mb-3">{heading.eyebrow}</p>
+            <p className="kavis-eyebrow mb-2 sm:mb-3">{heading.eyebrow}</p>
             <h2
               id="process-heading"
-              className="kavis-font-serif text-[clamp(1.875rem,2.7vw,2.25rem)] font-medium leading-[1.2] text-[var(--kavis-ink)]"
+              className="kavis-h2-section text-[var(--kavis-ink)]"
             >
               {heading.heading}
             </h2>
-            <p className="mt-4 text-[0.9375rem] leading-[1.68] text-[var(--kavis-ink-secondary)] sm:text-[1rem]">
+            <p className="kavis-body mt-3 text-[var(--kavis-ink-secondary)]">
               {heading.description}
             </p>
           </div>
         </FadeIn>
 
-        <ol className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, index) => (
-            <li key={step.id} className="h-full">
-              <FadeIn delayMs={index * 55} className="h-full">
-                <div className="flex h-full flex-col rounded-[22px] border border-[var(--kavis-border)] bg-[var(--kavis-surface)] p-6">
-                  <div className="border-b border-[var(--kavis-border)] pb-4">
-                    <span className="kavis-font-serif text-[1.75rem] font-medium text-[var(--kavis-navy)]">
-                      {step.stepNumber}
-                    </span>
-                  </div>
+        <div className="kavis-heading-gap">
+          <ol className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-0">
+            {steps.map((step, index) => {
+              const Icon = STEP_ICONS[index] ?? CheckCircle2;
+              const isLast = index === steps.length - 1;
 
-                  <h3 className="kavis-font-serif mt-5 text-[1.25rem] font-medium leading-[1.28] text-[var(--kavis-ink)]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2.5 text-[0.9375rem] leading-[1.62] text-[var(--kavis-ink-secondary)]">
-                    {step.description}
-                  </p>
+              return (
+                <li
+                  key={step.id}
+                  className={`relative sm:pb-0 ${isLast ? "pb-0" : "pb-7"}`}
+                >
+                  {/* Vertical connecting line on compact mobile timeline */}
+                  {!isLast && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-11 bottom-0 left-[21px] w-px bg-[var(--kavis-border)] sm:hidden"
+                    />
+                  )}
 
-                  <div className="mt-auto pt-5">
-                    <p className="border-t border-[var(--kavis-border)] pt-3.5 text-[0.8125rem] text-[var(--kavis-ink-secondary)]">
-                      <span className="font-medium text-[var(--kavis-ink)]">Output: </span>
-                      {step.deliverable}
-                    </p>
-                  </div>
-                </div>
-              </FadeIn>
-            </li>
-          ))}
-        </ol>
+                  <FadeIn delayMs={index * 60} className="h-full">
+                    <div className="flex h-full items-start gap-4 sm:flex-col sm:gap-0">
+                      {/* Icon node */}
+                      <div className="relative z-10 flex shrink-0 items-center">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--kavis-gold-border)] bg-[var(--kavis-gold-tint)] text-[var(--kavis-gold)]"
+                        >
+                          <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                        </span>
+                      </div>
+
+                      <div className="flex min-w-0 flex-1 flex-col pt-0.5 sm:w-full sm:pt-5">
+                        <div className="flex items-baseline gap-2.5 sm:flex-col sm:gap-1.5">
+                          <span className="kavis-font-serif text-[1.75rem] leading-none font-medium tracking-[-0.02em] text-[var(--kavis-gold)] tabular-nums sm:text-[2.25rem]">
+                            {step.stepNumber}
+                          </span>
+                          <h3 className="kavis-h3-card text-[1.125rem] leading-[1.28] text-[var(--kavis-ink)] sm:text-[1.25rem]">
+                            {step.title}
+                          </h3>
+                        </div>
+
+                        <p className="kavis-desc mt-2 text-[var(--kavis-ink-secondary)]">
+                          {step.description}
+                        </p>
+
+                        <p className="mt-2.5 text-[0.75rem] text-[var(--kavis-ink-secondary)] sm:mt-auto sm:pt-3">
+                          <span className="font-medium text-[var(--kavis-ink)]">
+                            Output:{" "}
+                          </span>
+                          {step.deliverable}
+                        </p>
+                      </div>
+                    </div>
+                  </FadeIn>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </section>
   );

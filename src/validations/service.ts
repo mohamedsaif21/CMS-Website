@@ -40,15 +40,12 @@ function isValidImageReference(value: string): boolean {
   }
 }
 
-export const serviceImageUrlSchema = z
+export const storedServiceImageUrlSchema = z
   .string()
   .trim()
   .min(1, "Image URL cannot be empty")
   .max(SERVICE_LIMITS.imageUrlMax, "Image URL is too long")
-  .refine(
-    isValidImageReference,
-    "Image URL must be an https:// URL or a root-relative path"
-  );
+  .refine(isValidImageReference, "Image URL must be an https:// URL or a root-relative path");
 
 export const serviceInfoItemSchema = z
   .object({
@@ -113,8 +110,6 @@ const editableServiceFields = {
     .nullable()
     .optional(),
 
-  imageUrl: serviceImageUrlSchema.nullable().optional(),
-
   altText: z
     .string()
     .trim()
@@ -151,12 +146,30 @@ export const createServiceSchema = z
     sortOrder: editableServiceFields.sortOrder.default(0),
     isActive: editableServiceFields.isActive.default(true),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    if ("imageUrl" in (data as Record<string, unknown>)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["imageUrl"],
+        message: "imageUrl is server-derived and cannot be supplied",
+      });
+    }
+  });
 
 export const updateServiceSchema = z
   .object(editableServiceFields)
   .partial()
   .strict()
+  .superRefine((data, ctx) => {
+    if ("imageUrl" in (data as Record<string, unknown>)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["imageUrl"],
+        message: "imageUrl is server-derived and cannot be supplied",
+      });
+    }
+  })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",
   });

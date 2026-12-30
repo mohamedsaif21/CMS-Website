@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { MediaAttachmentError } from "@/lib/media/media-attachment-guard";
 import { isServiceError } from "./errors";
 import { toValidationIssues } from "../../validations/service";
 
@@ -87,6 +88,14 @@ export function mapServiceRouteError(error: unknown): NextResponse {
       400,
       "VALIDATION_ERROR"
     );
+  }
+
+  if (error instanceof MediaAttachmentError) {
+    const message =
+      error.code === "SERVICE_MEDIA_NOT_FOUND"
+        ? "Selected image was not found"
+        : "Selected image cannot be attached";
+    return serviceErrorJsonResponse(message, error.status, "SERVICE_MEDIA_CONFLICT");
   }
 
   if (isServiceError(error)) {

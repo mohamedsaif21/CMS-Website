@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Lora, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
+import { getWebsiteContent } from "@/components/website/data/contentAdapter";
+import { FloatingWhatsApp } from "@/components/website/FloatingWhatsApp";
 import "./website.css";
 
 const lora = Lora({
@@ -24,12 +26,19 @@ export const metadata: Metadata = {
     "Home renovation, bathroom renovation, kitchen renovation, waterproofing, and full house renovation by KAVI'S Construction and Renovation.",
 };
 
-export default function WebsiteLayout({ children }: { children: ReactNode }) {
+export default async function WebsiteLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { site } = await getWebsiteContent();
+
   return (
     <div
       className={`kavis-website ${lora.variable} ${poppins.variable} flex min-h-full flex-1 flex-col`}
     >
       {children}
+      <FloatingWhatsApp phone={site.contactPhone} />
     </div>
   );
 }

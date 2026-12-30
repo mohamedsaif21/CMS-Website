@@ -59,6 +59,44 @@ export const websiteImages = {
       objectPosition: "50% 50%",
       mobileObjectPosition: "60% 50%",
     } satisfies MediaAsset,
+    /**
+     * Dedicated 3-panel curved hero gallery slots (target: 1920x1080 WebP, < 500KB each).
+     * Replace the files directly in `public/images/website/home/` to upgrade
+     * hero photography without editing components.
+     * Current working fallbacks are seeded from existing verified site assets.
+     */
+    heroGallery: {
+      left: {
+        src: "/images/website/home/hero-left.webp",
+        alt: "Warm renovated living and dining interior with walnut floors and natural light",
+        width: 1344,
+        height: 756,
+        aspectRatio: "16 / 9",
+        objectFit: "cover",
+        objectPosition: "50% 55%",
+        mobileObjectPosition: "50% 55%",
+      } satisfies MediaAsset,
+      center: {
+        src: "/images/website/home/hero-center.webp",
+        alt: "Modern renovated home with warm timber soffits, natural stone walls, and glowing glass doors at dusk",
+        width: 512,
+        height: 288,
+        aspectRatio: "16 / 9",
+        objectFit: "cover",
+        objectPosition: "50% 50%",
+        mobileObjectPosition: "60% 50%",
+      } satisfies MediaAsset,
+      right: {
+        src: "/images/website/home/hero-right.webp",
+        alt: "Contemporary renovated house exterior with stucco facade and teak soffits",
+        width: 1344,
+        height: 756,
+        aspectRatio: "16 / 9",
+        objectFit: "cover",
+        objectPosition: "50% 50%",
+        mobileObjectPosition: "50% 50%",
+      } satisfies MediaAsset,
+    },
   },
 
   about: {

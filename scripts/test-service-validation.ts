@@ -16,7 +16,7 @@ import {
   publicServiceQuerySchema,
   serviceCategorySchema,
   serviceIdParamSchema,
-  serviceImageUrlSchema,
+  storedServiceImageUrlSchema,
   serviceInfoIconSchema,
   serviceInfoItemSchema,
   serviceInfoSchema,
@@ -41,7 +41,6 @@ const VALID_CREATE = {
   shortDescription: "Update living rooms and layouts.",
   fullDescription: "Our Home Renovation service improves the rooms you use most.",
   badgeLabel: "Living & Layout",
-  imageUrl: "https://res.cloudinary.com/demo/image/upload/home.jpg",
   altText: "Renovated living room",
   imagePublicId: "services/home",
   serviceInfo: [
@@ -99,7 +98,7 @@ test("valid create payload parses and applies defaults", () => {
   assert.equal(minimal.slug, undefined);
   assert.equal(minimal.sortOrder, 0);
   assert.equal(minimal.isActive, true);
-  assert.equal(minimal.imageUrl, undefined);
+  assert.equal("imageUrl" in (minimal as Record<string, unknown>), false);
 });
 
 test("create enforces field lengths and trimming", () => {
@@ -145,10 +144,10 @@ test("slug schema enforces canonical format", () => {
   assert.equal(serviceSlugParamSchema.parse({ slug: "home-renovation" }).slug, "home-renovation");
 });
 
-test("image reference validation accepts https and root-relative paths only", () => {
-  assert.equal(serviceImageUrlSchema.parse("/images/home.jpg"), "/images/home.jpg");
+test("stored image URL validation accepts https and root-relative paths only; client imageUrl is rejected", () => {
+  assert.equal(storedServiceImageUrlSchema.parse("/images/home.jpg"), "/images/home.jpg");
   assert.equal(
-    serviceImageUrlSchema.parse("https://res.cloudinary.com/demo/image/upload/a.jpg"),
+    storedServiceImageUrlSchema.parse("https://res.cloudinary.com/demo/image/upload/a.jpg"),
     "https://res.cloudinary.com/demo/image/upload/a.jpg"
   );
   for (const invalid of [
@@ -163,10 +162,11 @@ test("image reference validation accepts https and root-relative paths only", ()
     "not-a-url",
     `https://example.com/${"a".repeat(2048)}`,
   ]) {
-    rejects(serviceImageUrlSchema, invalid);
+    rejects(storedServiceImageUrlSchema, invalid);
   }
-  assert.equal(serviceImageUrlSchema.parse(`/images/${"a".repeat(2030)}.jpg`).length <= 2048, true);
-  rejects(createServiceSchema, { ...VALID_CREATE, imageUrl: "http://example.com/a.jpg" });
+  assert.equal(storedServiceImageUrlSchema.parse(`/images/${"a".repeat(2030)}.jpg`).length <= 2048, true);
+  rejects(createServiceSchema, { ...VALID_CREATE, imageUrl: "http://example.com/a.jpg" } as unknown);
+  rejects(updateServiceSchema, { imageUrl: "https://example.com/a.jpg" } as unknown);
 });
 
 test("sortOrder and isActive validation", () => {
@@ -215,11 +215,11 @@ test("create rejects unknown fields and malformed payloads", () => {
   rejects(createServiceSchema, []);
 });
 
-test("partial updates allow optional clears and reject empty, slug, and unknown fields", () => {
+test("partial updates allow optional clears and reject empty, slug, imageUrl, and unknown fields", () => {
   assert.deepEqual(updateServiceSchema.parse({ isActive: false }), { isActive: false });
-  assert.deepEqual(updateServiceSchema.parse({ badgeLabel: null, imageUrl: null, serviceInfo: null }), {
+  assert.deepEqual(updateServiceSchema.parse({ badgeLabel: null, imagePublicId: null, serviceInfo: null }), {
     badgeLabel: null,
-    imageUrl: null,
+    imagePublicId: null,
     serviceInfo: null,
   });
   assert.deepEqual(updateServiceSchema.parse({ sortOrder: 0 }), { sortOrder: 0 });
@@ -228,6 +228,7 @@ test("partial updates allow optional clears and reject empty, slug, and unknown 
   rejects(updateServiceSchema, { title: "New Title", slug: "new-slug" });
   rejects(updateServiceSchema, { id: "00000000-0000-4000-8000-000000000001" });
   rejects(updateServiceSchema, { ctaLabel: "Book" });
+  rejects(updateServiceSchema, { imageUrl: "https://example.com/x.jpg" });
   rejects(updateServiceSchema, { sortOrder: -1 });
   rejects(updateServiceSchema, { isActive: "false" });
 });

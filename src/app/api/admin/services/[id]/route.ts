@@ -44,7 +44,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   await connection();
 
   try {
-    const { error } = await requireApiAdmin();
+    const { admin, error } = await requireApiAdmin();
 
     if (error) {
       return error;
@@ -53,7 +53,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const { id } = serviceIdParamSchema.parse(await context.params);
     const body = await parseJsonRequestBody(request);
     const input = updateServiceSchema.parse(body);
-    const data = await updateAdminService(id, input);
+    const data = await updateAdminService(id, input, admin.id);
 
     return serviceJsonResponse(data, 200);
   } catch (error) {

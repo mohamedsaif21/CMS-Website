@@ -21,6 +21,8 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
   const pathname = usePathname();
   const router = useRouter();
   const isHomeRoute = pathname === "/";
+  const isBookingRoute =
+    pathname === "/booking" || pathname?.startsWith("/booking/");
   const scrollRafRef = useRef<number | null>(null);
 
   const cancelScrollAnim = useCallback(() => {
@@ -108,33 +110,35 @@ export function WebsiteFooter({ site, footer }: WebsiteFooterProps) {
 
   return (
     <footer className="relative overflow-hidden bg-[var(--kavis-footer-bg)] text-[var(--kavis-footer-ink)]">
-      {/* Top Consultation CTA Band */}
-      <div className="relative border-b border-[var(--kavis-footer-border)]">
-        <div className="kavis-container py-4 sm:py-7 lg:py-8">
-          <div className="kavis-card-radius relative flex flex-col gap-4 border border-[var(--kavis-footer-border)] bg-[var(--kavis-footer-cta-bg)] px-4 py-5 sm:gap-5 sm:px-8 sm:py-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-10 lg:py-7">
-            <div className="max-w-2xl">
-              <div className="mb-2 h-[2px] w-9 bg-[var(--kavis-footer-accent)] sm:mb-2.5" aria-hidden="true" />
-              <h2 className="font-serif text-[clamp(1.375rem,1.15rem+0.85vw,1.875rem)] font-medium leading-[1.2] tracking-[-0.015em] text-[var(--kavis-footer-ink)]">
-                Ready to Transform Your Home?
-              </h2>
-              <p className="mt-1.5 text-[0.875rem] leading-[1.5] text-[var(--kavis-footer-ink-secondary)] sm:mt-2 sm:text-[0.9375rem] sm:leading-[1.55]">
-                Let&apos;s discuss your renovation plans and turn your ideas into a
-                beautiful living space.
-              </p>
-            </div>
+      {/* Top Consultation CTA Band — hidden on /booking */}
+      {!isBookingRoute && (
+        <div className="relative border-b border-[var(--kavis-footer-border)]">
+          <div className="kavis-container py-4 sm:py-7 lg:py-8">
+            <div className="kavis-card-radius relative flex flex-col gap-4 border border-[var(--kavis-footer-border)] bg-[var(--kavis-footer-cta-bg)] px-4 py-5 sm:gap-5 sm:px-8 sm:py-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-10 lg:py-7">
+              <div className="max-w-2xl">
+                <div className="mb-2 h-[2px] w-9 bg-[var(--kavis-footer-accent)] sm:mb-2.5" aria-hidden="true" />
+                <h2 className="font-serif text-[clamp(1.375rem,1.15rem+0.85vw,1.875rem)] font-medium leading-[1.2] tracking-[-0.015em] text-[var(--kavis-footer-ink)]">
+                  Ready to Transform Your Home?
+                </h2>
+                <p className="mt-1.5 text-[0.875rem] leading-[1.5] text-[var(--kavis-footer-ink-secondary)] sm:mt-2 sm:text-[0.9375rem] sm:leading-[1.55]">
+                  Let&apos;s discuss your renovation plans and turn your ideas into a
+                  beautiful living space.
+                </p>
+              </div>
 
-            <div className="shrink-0">
-              <Link
-                href={site.headerCtaHref}
-                className="kavis-btn-text inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kavis-footer-accent)] px-6 py-2.5 font-semibold text-[var(--kavis-footer-copyright-bg)] shadow-sm transition-colors duration-200 hover:bg-[var(--kavis-footer-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-footer-accent)] sm:min-h-[46px] sm:w-auto"
-              >
-                <span>Book a Consultation</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="shrink-0">
+                <Link
+                  href={site.headerCtaHref}
+                  className="kavis-btn-text inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kavis-footer-accent)] px-6 py-2.5 font-semibold text-[var(--kavis-footer-copyright-bg)] shadow-sm transition-colors duration-200 hover:bg-[var(--kavis-footer-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--kavis-footer-accent)] sm:min-h-[46px] sm:w-auto"
+                >
+                  <span>Book a Consultation</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main 4-Column Footer */}
       <div className="kavis-container relative py-6 sm:py-11 lg:py-12">

@@ -5,7 +5,12 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 
 import { assertLocalTestDatabase, assertTestBaseUrlNotProduction } from "@/lib/db-guard";
+import { Prisma } from "../src/generated/prisma/client";
 import { prisma } from "../src/lib/db";
+import {
+  captureTableFingerprints,
+  type Fingerprint,
+} from "./db-test-harness";
 import { SERVICE_CTA_LABEL } from "../src/lib/services/constants";
 import {
   InvalidStoredServiceDataError,
@@ -41,6 +46,7 @@ const runId = randomUUID().slice(0, 8);
 const prefix = `repo-test-${runId}`;
 const createdServiceIds: string[] = [];
 const createdEnquiryIds: string[] = [];
+const actorUserId = randomUUID();
 
 function record(overrides: Partial<ServiceRecord> = {}): ServiceRecord {
   return {
@@ -73,42 +79,102 @@ function input(overrides: Partial<CreateServiceInput> = {}): CreateServiceInput 
     badgeLabel: "Popular",
     serviceInfo: [{ iconKey: "home", label: "Design" }],
     deliverables: ["3D concept", "Installation"],
-    imageUrl: "https://example.com/kitchen.jpg",
     altText: "Renovated kitchen",
-    imagePublicId: "services/kitchen",
+    imagePublicId: null,
     sortOrder: 10,
     isActive: true,
     ...overrides,
   };
 }
 
-function check(message: string, condition: boolean): void {
-  assert.ok(condition, message);
+let passedChecks = 0;
+
+function pass(message: string): void {
+  passedChecks += 1;
   console.log(`PASS: ${message}`);
 }
 
-async function cleanup(): Promise<void> {
-  if (createdEnquiryIds.length > 0) {
-    await prisma.enquiry.deleteMany({
-      where: {
-        id: { in: createdEnquiryIds },
-        message: { contains: prefix },
-      },
-    });
-  }
-  if (createdServiceIds.length > 0) {
-    await prisma.service.deleteMany({
-      where: {
-        id: { in: createdServiceIds },
-        slug: { startsWith: prefix },
-      },
-    });
-  }
+function check(message: string, condition: boolean): void {
+  assert.ok(condition, message);
+  pass(message);
+}
+
+async function verifyTestEnvironment(): Promise<void> {
+  assert.equal(process.env.NODE_ENV, "test");
+  const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
+  assert.ok(["postgres:", "postgresql:"].includes(databaseUrl.protocol));
+  assert.ok(["localhost", "127.0.0.1", "::1"].includes(databaseUrl.hostname.toLowerCase()));
+  assert.equal(databaseUrl.pathname, "/kavis_media_test");
+  assert.ok(databaseUrl.username.length > 0 && databaseUrl.password.length > 0);
+
+  await assertLocalTestDatabase();
+  await assertTestBaseUrlNotProduction();
+
+  const [identity] = await prisma.$queryRaw<
+    Array<{
+      database: string;
+      currentUser: string;
+      sessionUser: string;
+      inRecovery: boolean;
+    }>
+  >`SELECT current_database() AS database, current_user AS "currentUser", session_user AS "sessionUser", pg_is_in_recovery() AS "inRecovery"`;
+
+  assert.equal(identity?.database, "kavis_media_test");
+  assert.equal(identity.currentUser, decodeURIComponent(databaseUrl.username));
+  assert.equal(identity.sessionUser, decodeURIComponent(databaseUrl.username));
+  assert.equal(identity.inRecovery, false);
+  console.log(
+    `VERIFIED DB: database=${identity.database}, user=${identity.currentUser}, host=${databaseUrl.hostname}, recovery=${identity.inRecovery}`,
+  );
+}
+
+async function captureFingerprints(): Promise<Fingerprint> {
+  return prisma.$transaction(
+    async (tx) => captureTableFingerprints(tx),
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+}
+
+async function cleanup(): Promise<{ enquiries: number; services: number }> {
+  const deletedEnquiries = await prisma.enquiry.deleteMany({
+    where: {
+      OR: [
+        { id: { in: createdEnquiryIds } },
+        { message: { contains: prefix } },
+      ],
+    },
+  });
+  const deletedServices = await prisma.service.deleteMany({
+    where: {
+      OR: [
+        { id: { in: createdServiceIds } },
+        { slug: { startsWith: prefix } },
+      ],
+    },
+  });
+  return {
+    enquiries: deletedEnquiries.count,
+    services: deletedServices.count,
+  };
 }
 
 async function main(): Promise<void> {
-  assertLocalTestDatabase();
-  assertTestBaseUrlNotProduction();
+  await verifyTestEnvironment();
+  const beforeFingerprints = await captureFingerprints();
+  assert.equal(
+    await prisma.service.count({ where: { slug: { startsWith: prefix } } }),
+    0,
+  );
+  assert.equal(
+    await prisma.enquiry.count({ where: { message: { contains: prefix } } }),
+    0,
+  );
+
+  let testFailed = false;
+  let testError: unknown;
+  let cleanupError: unknown;
+  let fingerprintError: unknown;
+  let cleanupCounts = { enquiries: 0, services: 0 };
 
   try {
     check(
@@ -188,11 +254,12 @@ async function main(): Promise<void> {
       () => toPublicService(record({ deliverables: [""] })),
       InvalidStoredServiceDataError
     );
-    console.log("PASS: corrupt stored category, serviceInfo, and deliverables throw typed errors");
+    pass("corrupt stored category, serviceInfo, and deliverables throw typed errors");
 
     const explicitSlug = `${prefix}-explicit`;
     const created = await createAdminService(
-      input({ slug: explicitSlug, sortOrder: 1, title: `${prefix} Alpha` })
+      input({ slug: explicitSlug, sortOrder: 1, title: `${prefix} Alpha` }),
+      actorUserId
     );
     createdServiceIds.push(created.id);
     check(
@@ -203,13 +270,14 @@ async function main(): Promise<void> {
     );
 
     await assert.rejects(
-      () => createAdminService(input({ slug: explicitSlug })),
+      () => createAdminService(input({ slug: explicitSlug }), actorUserId),
       ServiceSlugConflictError
     );
-    console.log("PASS: explicit duplicate slug throws typed conflict");
+    pass("explicit duplicate slug throws typed conflict");
 
     const autoCreated = await createAdminService(
-      input({ title: `${prefix} Concurrent`, sortOrder: 2 })
+      input({ title: `${prefix} Concurrent`, sortOrder: 2 }),
+      actorUserId
     );
     createdServiceIds.push(autoCreated.id);
     check(
@@ -219,7 +287,7 @@ async function main(): Promise<void> {
 
     const concurrentResults = await Promise.allSettled(
       [1, 2, 3].map(() =>
-        createAdminService(input({ title: `${prefix} Concurrent` }))
+        createAdminService(input({ title: `${prefix} Concurrent` }), actorUserId)
       )
     );
     for (const result of concurrentResults) {
@@ -246,7 +314,8 @@ async function main(): Promise<void> {
         category: "Home Renovation",
         isActive: false,
         sortOrder: 3,
-      })
+      }),
+      actorUserId
     );
     createdServiceIds.push(inactive.id);
 
@@ -256,7 +325,7 @@ async function main(): Promise<void> {
       () => getAdminServiceById(randomUUID()),
       ServiceNotFoundError
     );
-    console.log("PASS: admin get by id throws not found for unknown id");
+    pass("admin get by id throws not found for unknown id");
 
     const adminList = await listAdminServices(
       parseAdminServiceQuery(
@@ -308,7 +377,7 @@ async function main(): Promise<void> {
       badgeLabel: null,
       deliverables: ["Revised deliverable"],
       sortOrder: 0,
-    });
+    }, actorUserId);
     check(
       "partial update applies changes and preserves immutable slug",
       updated.title === `${prefix} Alpha Updated` &&
@@ -318,10 +387,10 @@ async function main(): Promise<void> {
         updated.sortOrder === 0
     );
     await assert.rejects(
-      () => updateAdminService(randomUUID(), { title: "Missing" }),
+      () => updateAdminService(randomUUID(), { title: "Missing" }, actorUserId),
       ServiceNotFoundError
     );
-    console.log("PASS: update throws not found for unknown id");
+    pass("update throws not found for unknown id");
 
     const enquiry = await prisma.enquiry.create({
       data: {
@@ -336,7 +405,7 @@ async function main(): Promise<void> {
       () => deleteAdminService(created.id),
       ServiceHasEnquiriesError
     );
-    console.log("PASS: deletion blocked when enquiries exist");
+    pass("deletion blocked when enquiries exist");
 
     const publicList = await listPublicServices(
       parsePublicServiceQuery(new URLSearchParams({ search: prefix }))
@@ -380,7 +449,7 @@ async function main(): Promise<void> {
         }),
       ServiceValidationError
     );
-    console.log("PASS: repository rejects unsupported public sort field");
+    pass("repository rejects unsupported public sort field");
 
     const publicBySlug = await getPublicServiceBySlug(explicitSlug);
     check(
@@ -391,7 +460,7 @@ async function main(): Promise<void> {
       () => getPublicServiceBySlug(inactive.slug),
       ServiceNotFoundError
     );
-    console.log("PASS: public get by slug hides inactive services");
+    pass("public get by slug hides inactive services");
 
     await prisma.enquiry.deleteMany({
       where: { id: { in: createdEnquiryIds.splice(0) } },
@@ -406,12 +475,41 @@ async function main(): Promise<void> {
       () => deleteAdminService(created.id),
       ServiceNotFoundError
     );
-    console.log("PASS: deleting unknown service throws not found");
-
-    console.log(`\nPASS: All service repository tests completed (${prefix}).`);
-  } finally {
-    await cleanup();
+    pass("deleting unknown service throws not found");
+  } catch (error) {
+    testFailed = true;
+    testError = error;
   }
+
+  try {
+    cleanupCounts = await cleanup();
+  } catch (error) {
+    cleanupError = error;
+  }
+
+  try {
+    const afterFingerprints = await captureFingerprints();
+    assert.deepEqual(afterFingerprints, beforeFingerprints);
+  } catch (error) {
+    fingerprintError = error;
+  }
+
+  console.log(
+    `CLEANUP: deleted enquiries=${cleanupCounts.enquiries}, services=${cleanupCounts.services}`,
+  );
+  console.log(
+    fingerprintError
+      ? "FINGERPRINTS: MISMATCH"
+      : "FINGERPRINTS: exact match across all 12 tracked tables",
+  );
+
+  if (testFailed) throw testError;
+  if (cleanupError !== undefined) throw cleanupError;
+  if (fingerprintError !== undefined) throw fingerprintError;
+
+  console.log(
+    `SUMMARY: ${passedChecks} checks passed for service repository (${prefix}).`,
+  );
 }
 
 main()
